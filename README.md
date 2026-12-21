@@ -1,0 +1,46 @@
+# Parcel·les BCN
+
+App web instal·lable (PWA) per a Android per anotar les parcel·les cadastrals de Barcelona:
+títol, notes, fotos, color i etiquetes per a cada parcel·la, amb filtre i cerca.
+Funciona sense connexió (mapa base i parcel·les). Les fitxes es guarden només al mòbil
+(IndexedDB) i es poden exportar en una còpia de seguretat (.zip).
+
+## Vistes
+
+| Vista | Font | Sense connexió |
+|---|---|---|
+| Mapa | Protomaps / OpenStreetMap (extracte de Barcelona, `public/data/mapa-base-*.pmtiles`) | Sí (cal descarregar-lo des de l'app) |
+| Ortofoto | ICGC, teselles WMTS `mapa-base/wmts/orto` | No |
+| 1946 | ICGC, WMS `orto-territorial`, capa `ortofoto_blanc_i_negre_1945-1946` (per a Barcelona, fotos de 1946) | No |
+| 3D | Overture Maps / OpenStreetMap: parts d'edifici amb nombre de plantes (`public/data/edificis-*.pmtiles`) | No |
+
+Les parcel·les (`public/data/parceles-*.pmtiles`) i l'índex de referències
+(`public/data/parceles-index-*.json`) surten del parcel·lari de l'Ajuntament de Barcelona (CC BY 4.0).
+Totes les vistes fan servir la referència cadastral (14 caràcters) com a clau, de manera que el color,
+les etiquetes i la selecció es veuen igual a totes.
+
+## Desenvolupament
+
+```bash
+npm ci
+npm run dev        # servidor de proves
+npm run build      # comprova tipus i genera dist/
+npm run preview    # serveix dist/ (amb service worker)
+```
+
+## Publicació
+
+`.github/workflows/deploy.yml` publica `dist/` a GitHub Pages a cada push a `main`
+(cal activar Pages amb l'origen «GitHub Actions»).
+
+## Regenerar les dades (scripts/)
+
+- `convert_parcels.py`: shapefile del parcel·lari (EPSG:25831) → GeoJSONL en WGS84.
+- Parcel·les: `tippecanoe -Z13 -z16 -D10` amb `{"tippecanoe":{"minzoom":14}}` a cada parcel·la (les illes es veuen des de z13).
+- `slim_index.py`: índex compacte referència → requadre.
+- Mapa base: `go-pmtiles extract https://build.protomaps.com/AAAAMMDD.pmtiles mapa-base-AAAAMMDD.pmtiles --bbox=1.98,41.27,2.33,41.51 --maxzoom=15`.
+- `overture_buildings.py` + `buildings_3d.py`: parts d'edifici d'Overture (OSM) → alçada (plantes × 3,2 m) i parcel·la on cauen; després `tippecanoe -Z15 -z16 -l edificis`.
+- `make_icons.py`: icones de l'app.
+
+Quan canvien les dades, cal canviar el nom del fitxer (data) i la mida a `src/config.ts` (`DATA_FILES`):
+l'app avisa que hi ha mapes nous i els torna a descarregar.

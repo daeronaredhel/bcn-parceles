@@ -1,0 +1,276 @@
+// Estil del mapa: mapa base, ortofotos, parcel·les, edificis 3D i fitxes.
+// Totes les vistes comparteixen les mateixes capes de parcel·les, de manera que els colors,
+// les etiquetes i la selecció es veuen igual a totes.
+import type {
+  ExpressionSpecification,
+  FilterSpecification,
+  LayerSpecification,
+  StyleSpecification,
+} from "maplibre-gl";
+import { layers as protomapsLayers, namedFlavor } from "@protomaps/basemaps";
+import { HIST_YEAR, ICGC_HIST_TILES, ICGC_ORTO_TILES, PARCEL_MIN_ZOOM, assetUrl } from "../config";
+import type { ViewMode } from "../lib/store";
+
+export interface StyleSources {
+  basemapUrl: string | null;
+  parcelsUrl: string;
+  buildingsUrl: string | null;
+}
+
+/** Capes del mapa base (s'amaguen a les vistes d'ortofoto). */
+export const BASE_LAYER_IDS: string[] = [];
+/** Rètols del mapa base (carrers, barris...). */
+export const LABEL_LAYER_IDS: string[] = [];
+
+export const LAYER = {
+  orto: "orto",
+  ortoHist: "orto-hist",
+  illes: "illes-line",
+  fill: "parceles-fill",
+  line: "parceles-line",
+  notedLine: "parceles-anotades-line",
+  buildings: "edificis-3d",
+  selCasing: "parcela-sel-casing",
+  sel: "parcela-sel",
+  points: "anotacions-punts",
+  titles: "anotacions-titols",
+} as const;
+
+export const NOTES_SOURCE = "anotacions";
+/** Color dels edificis sense fitxa (més clar si no se'n coneix l'alçada). */
+export const BUILDING_COLOR: ExpressionSpecification = ["case", ["has", "sa"], "#ece8e1", "#d8d1c5"];
+const TRANSPARENT = "rgba(0,0,0,0)";
+const SELECTED = "#facc15";
+
+export function buildStyle(src: StyleSources): StyleSpecification {
+  const sources: StyleSpecification["sources"] = {
+    parceles: {
+      type: "vector",
+      url: `pmtiles://${src.parcelsUrl}`,
+      attribution: "Parcel·lari © Ajuntament de Barcelona (CC BY 4.0)",
+    },
+    orto: {
+      type: "raster",
+      tiles: [ICGC_ORTO_TILES],
+      tileSize: 256,
+      minzoom: 7,
+      maxzoom: 20,
+      attribution: "Ortofoto © ICGC (CC BY 4.0)",
+    },
+    "orto-hist": {
+      type: "raster",
+      tiles: [ICGC_HIST_TILES],
+      tileSize: 256,
+      minzoom: 10,
+      maxzoom: 18,
+      attribution: `Ortofoto ${HIST_YEAR} (vol americà) © ICGC (CC BY 4.0)`,
+    },
+    [NOTES_SOURCE]: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
+  };
+
+  let baseLayers: LayerSpecification[];
+  let labelLayers: LayerSpecification[] = [];
+  if (src.basemapUrl) {
+    sources.protomaps = {
+      type: "vector",
+      url: `pmtiles://${src.basemapUrl}`,
+      attribution: "© col·laboradors d'OpenStreetMap",
+    };
+    const all = protomapsLayers("protomaps", namedFlavor("light"), { lang: "ca" });
+    baseLayers = all.filter((l) => l.type !== "symbol");
+    labelLayers = all.filter((l) => l.type === "symbol");
+    // Botigues, bars, etc. només de molt a prop: així no tapen les parcel·les.
+    const pois = labelLayers.find((l) => l.id === "pois");
+    if (pois) pois.minzoom = Math.max(pois.minzoom ?? 0, 17);
+  } else {
+    // Sense mapa base: només un fons llis.
+    baseLayers = [{ id: "background", type: "background", paint: { "background-color": "#eeece6" } }];
+  }
+  BASE_LAYER_IDS.splice(0, BASE_LAYER_IDS.length, ...baseLayers.map((l) => l.id));
+  LABEL_LAYER_IDS.splice(0, LABEL_LAYER_IDS.length, ...labelLayers.map((l) => l.id));
+
+  const layers: LayerSpecification[] = [
+    ...baseLayers,
+    { id: LAYER.orto, type: "raster", source: "orto", layout: { visibility: "none" } },
+    {
+      id: LAYER.ortoHist,
+      type: "raster",
+      source: "orto-hist",
+      layout: { visibility: "none" },
+      paint: { "raster-contrast": 0.1 },
+    },
+    {
+      id: LAYER.illes,
+      type: "line",
+      source: "parceles",
+      "source-layer": "illes",
+      minzoom: 12,
+      maxzoom: 15.5,
+      paint: {
+        "line-color": "#7c8591",
+        "line-opacity": ["interpolate", ["linear"], ["zoom"], 12, 0.35, 14, 0.7, 15.5, 0.2],
+        "line-width": ["interpolate", ["linear"], ["zoom"], 12, 0.4, 15, 1],
+      },
+    },
+    {
+      id: LAYER.fill,
+      type: "fill",
+      source: "parceles",
+      "source-layer": "parceles",
+      minzoom: PARCEL_MIN_ZOOM,
+      paint: { "fill-color": TRANSPARENT, "fill-opacity": 0.45 },
+    },
+    {
+      id: LAYER.line,
+      type: "line",
+      source: "parceles",
+      "source-layer": "parceles",
+      minzoom: PARCEL_MIN_ZOOM,
+      paint: {
+        "line-color": "#8b929c",
+        "line-opacity": ["interpolate", ["linear"], ["zoom"], 14, 0.35, 16, 0.85],
+        "line-width": ["interpolate", ["linear"], ["zoom"], 14, 0.3, 17, 0.8, 20, 1.5],
+      },
+    },
+    {
+      id: LAYER.notedLine,
+      type: "line",
+      source: "parceles",
+      "source-layer": "parceles",
+      minzoom: PARCEL_MIN_ZOOM,
+      filter: ["boolean", false],
+      paint: {
+        "line-color": TRANSPARENT,
+        "line-width": ["interpolate", ["linear"], ["zoom"], 14, 1, 17, 2, 20, 3],
+      },
+    },
+  ];
+
+  if (src.buildingsUrl) {
+    sources.edificis = {
+      type: "vector",
+      url: `pmtiles://${src.buildingsUrl}`,
+      attribution: "Edificis: Overture Maps, © col·laboradors d'OpenStreetMap",
+    };
+    layers.push({
+      id: LAYER.buildings,
+      type: "fill-extrusion",
+      source: "edificis",
+      "source-layer": "edificis",
+      minzoom: 15,
+      layout: { visibility: "none" },
+      paint: {
+        "fill-extrusion-color": BUILDING_COLOR,
+        "fill-extrusion-height": ["coalesce", ["get", "h"], 3],
+        "fill-extrusion-base": ["coalesce", ["get", "b"], 0],
+        "fill-extrusion-opacity": 0.95,
+        "fill-extrusion-vertical-gradient": true,
+      },
+    });
+  }
+
+  layers.push(
+    {
+      id: LAYER.selCasing,
+      type: "line",
+      source: "parceles",
+      "source-layer": "parceles",
+      filter: ["==", ["get", "id"], ""],
+      paint: { "line-color": "#ffffff", "line-width": 6, "line-opacity": 0.9 },
+    },
+    {
+      id: LAYER.sel,
+      type: "line",
+      source: "parceles",
+      "source-layer": "parceles",
+      filter: ["==", ["get", "id"], ""],
+      paint: { "line-color": "#111827", "line-width": 2.5 },
+    },
+    ...labelLayers,
+    {
+      id: LAYER.points,
+      type: "circle",
+      source: NOTES_SOURCE,
+      maxzoom: 15.5,
+      paint: {
+        "circle-color": ["get", "color"],
+        "circle-radius": ["interpolate", ["linear"], ["zoom"], 10, 4, 15, 7],
+        "circle-stroke-color": "#ffffff",
+        "circle-stroke-width": 1.5,
+        "circle-opacity": ["interpolate", ["linear"], ["zoom"], 14.5, 1, 15.5, 0],
+        "circle-stroke-opacity": ["interpolate", ["linear"], ["zoom"], 14.5, 1, 15.5, 0],
+      },
+    },
+    {
+      id: LAYER.titles,
+      type: "symbol",
+      source: NOTES_SOURCE,
+      minzoom: 16,
+      filter: ["!=", ["get", "title"], ""],
+      layout: {
+        "text-field": ["get", "title"],
+        "text-font": ["Noto Sans Medium"],
+        "text-size": 12,
+        "text-max-width": 8,
+        "text-allow-overlap": false,
+      },
+      paint: {
+        "text-color": "#111827",
+        "text-halo-color": "#ffffff",
+        "text-halo-width": 1.6,
+      },
+    },
+  );
+
+  return {
+    version: 8,
+    // Les claus {fontstack} i {range} no s'han de codificar com a URL.
+    glyphs: `${assetUrl("fonts/")}{fontstack}/{range}.pbf`,
+    sprite: assetUrl("sprites/light"),
+    sources,
+    layers,
+  };
+}
+
+/** Color de cada parcel·la segons la seva fitxa (les altres, transparents). */
+export function colorExpression<F extends string | ExpressionSpecification>(
+  colors: Map<string, string>,
+  fallback: F,
+  prop = "id",
+): ExpressionSpecification | F {
+  const byColor = new Map<string, string[]>();
+  for (const [ref, color] of colors) {
+    const list = byColor.get(color);
+    if (list) list.push(ref);
+    else byColor.set(color, [ref]);
+  }
+  if (byColor.size === 0) return fallback;
+  const expr: unknown[] = ["match", ["get", prop]];
+  for (const [color, refs] of byColor) expr.push(refs, color);
+  expr.push(fallback);
+  return expr as ExpressionSpecification;
+}
+
+/** Filtre que deixa passar només les parcel·les de la llista. */
+export function refsFilter(refs: Iterable<string>, prop = "id"): FilterSpecification {
+  const list = [...new Set(refs)];
+  if (list.length === 0) return ["boolean", false];
+  return ["match", ["get", prop], list, true, false];
+}
+
+export function selectedFilter(ref: string | null): FilterSpecification {
+  return ["==", ["get", "id"], ref ?? ""];
+}
+
+export { SELECTED as SELECTED_COLOR, TRANSPARENT };
+
+/** Què es veu a cada vista. */
+export function viewVisibility(view: ViewMode) {
+  return {
+    base: view === "mapa" || view === "3d",
+    orto: view === "orto",
+    ortoHist: view === "historica",
+    buildings: view === "3d",
+    imagery: view === "orto" || view === "historica",
+  };
+}
