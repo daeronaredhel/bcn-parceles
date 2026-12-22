@@ -1,12 +1,15 @@
-// Selector de vista (mapa, ortofoto actual, ortofoto històrica, 3D) i resum del filtre actiu.
+// Selector de vista (mapa, ortofoto actual, ortofoto històrica, plànols antics, 3D), any del plànol antic
+// i resum del filtre actiu.
 import { HIST_YEAR } from "../config";
 import { filteredNotes, isFilterActive, setState, showToast, useAppState, type ViewMode } from "../lib/store";
+import { OLD_MAPS } from "../map/oldMaps";
 import { Icon } from "./Icon";
 
 const VIEWS: { id: ViewMode; label: string; online: boolean }[] = [
   { id: "mapa", label: "Mapa", online: false },
   { id: "orto", label: "Ortofoto", online: true },
   { id: "historica", label: HIST_YEAR, online: true },
+  { id: "antics", label: "Antics", online: true },
   { id: "3d", label: "3D", online: true },
 ];
 
@@ -34,6 +37,31 @@ export function ViewSwitcher() {
           {v.online && !online && <span className="off-dot" aria-label="sense connexió" />}
         </button>
       ))}
+    </div>
+  );
+}
+
+/** Any del plànol, només a la vista «Antics». */
+export function YearSwitcher() {
+  const view = useAppState((s) => s.view);
+  const oldMap = useAppState((s) => s.oldMap);
+  if (view !== "antics") return null;
+  return (
+    <div className="years">
+      <div className="views" role="tablist" aria-label="Any del plànol">
+        {OLD_MAPS.map((m) => (
+          <button
+            key={m.year}
+            role="tab"
+            aria-selected={m === oldMap}
+            className={m === oldMap ? "on" : ""}
+            onClick={() => setState({ oldMap: m })}
+          >
+            {m.year}
+          </button>
+        ))}
+      </div>
+      <p>{oldMap.title}</p>
     </div>
   );
 }

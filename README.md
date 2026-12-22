@@ -12,12 +12,18 @@ Funciona sense connexió (mapa base i parcel·les). Les fitxes es guarden només
 | Mapa | Protomaps / OpenStreetMap (extracte de Barcelona, `public/data/mapa-base-*.pmtiles`) | Sí (cal descarregar-lo des de l'app) |
 | Ortofoto | ICGC, teselles WMTS `mapa-base/wmts/orto` | No |
 | 1946 | ICGC, WMS `orto-territorial`, capa `ortofoto_blanc_i_negre_1945-1946` (per a Barcelona, fotos de 1946) | No |
+| Antics | Plànols de 1823-1827 (ICGC), 1859 (Quarterons de Garriga i Roca, de l'Ajuntament, sobre el plànol de Cerdà, del MUHBA), 1890 i 1903 (MUHBA) i 1927-1935 (Martorell, de l'Ajuntament) | No |
 | 3D | Overture Maps / OpenStreetMap: parts d'edifici amb nombre de plantes (`public/data/edificis-*.pmtiles`) | No |
 
 Les parcel·les (`public/data/parceles-*.pmtiles`) i l'índex de referències
 (`public/data/parceles-index-*.json`) surten del parcel·lari de l'Ajuntament de Barcelona (CC BY 4.0).
 Totes les vistes fan servir la referència cadastral (14 caràcters) com a clau, de manera que el color,
 les etiquetes i la selecció es veuen igual a totes.
+
+Els plànols de la vista «Antics» no els dibuixa MapLibre: els servidors dels Quarterons i del MUHBA no envien
+CORS i WebGL no en pot llegir les imatges. `src/map/oldMapLayer.ts` les posa com a `<img>` sota el llenç
+transparent del mapa, i per això només es veuen amb el mapa pla. Per afegir-hi un altre plànol, cal posar-lo a
+`OLD_MAPS` (`src/map/oldMaps.ts`) i afegir-ne el crèdit a `CREDITS` (`src/config.ts`).
 
 ## Desenvolupament
 

@@ -10,6 +10,7 @@ import type {
 import { layers as protomapsLayers, namedFlavor } from "@protomaps/basemaps";
 import { HIST_YEAR, ICGC_HIST_TILES, ICGC_ORTO_TILES, PARCEL_MIN_ZOOM, assetUrl } from "../config";
 import type { ViewMode } from "../lib/store";
+import { OLD_MAPS, type OldMap } from "./oldMaps";
 
 export interface StyleSources {
   basemapUrl: string | null;
@@ -37,6 +38,8 @@ export const LAYER = {
 } as const;
 
 export const NOTES_SOURCE = "anotacions";
+/** Font i capa buides de cada plànol antic: només serveixen perquè el mapa en mostri el crèdit. */
+export const oldMapCreditId = (m: OldMap) => `antic-${m.year}`;
 /** Color dels edificis sense fitxa (més clar si no se'n coneix l'alçada). */
 export const BUILDING_COLOR: ExpressionSpecification = ["case", ["has", "sa"], "#ece8e1", "#d8d1c5"];
 const TRANSPARENT = "rgba(0,0,0,0)";
@@ -222,6 +225,13 @@ export function buildStyle(src: StyleSources): StyleSpecification {
     },
   );
 
+  // Els plànols antics no els dibuixa MapLibre (vegeu oldMapLayer.ts), però el crèdit surt igual que els altres.
+  for (const m of OLD_MAPS) {
+    const id = oldMapCreditId(m);
+    sources[id] = { type: "geojson", data: { type: "FeatureCollection", features: [] }, attribution: m.credit };
+    layers.push({ id, type: "circle", source: id, layout: { visibility: "none" } });
+  }
+
   return {
     version: 8,
     // Les claus {fontstack} i {range} no s'han de codificar com a URL.
@@ -268,9 +278,11 @@ export { SELECTED as SELECTED_COLOR, TRANSPARENT };
 export function viewVisibility(view: ViewMode) {
   return {
     base: view === "mapa" || view === "3d",
+    // Els plànols antics ja porten els noms dels carrers.
+    labels: view !== "antics",
     orto: view === "orto",
     ortoHist: view === "historica",
     buildings: view === "3d",
-    imagery: view === "orto" || view === "historica",
+    imagery: view === "orto" || view === "historica" || view === "antics",
   };
 }

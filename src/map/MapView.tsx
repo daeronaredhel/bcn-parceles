@@ -17,15 +17,19 @@ import { BCN_CENTER, BCN_MAX_BOUNDS, DEFAULT_NOTE_COLOR, PARCEL_MIN_ZOOM } from 
 import type { ParcelNote } from "../lib/db";
 import { bboxCenter } from "../lib/parcelIndex";
 import { filteredNotes, getState, isFilterActive, requestFlyTo, setState, showToast, useAppState } from "../lib/store";
+import { createOldMapLayer, type OldMapLayer } from "./oldMapLayer";
+import { OLD_MAPS } from "./oldMaps";
 import {
   BASE_LAYER_IDS,
   BUILDING_COLOR,
+  LABEL_LAYER_IDS,
   LAYER,
   NOTES_SOURCE,
   SELECTED_COLOR,
   TRANSPARENT,
   buildStyle,
   colorExpression,
+  oldMapCreditId,
   refsFilter,
   selectedFilter,
   viewVisibility,
@@ -61,6 +65,7 @@ export const mapHandle: { current: MLMap | null } = { current: null };
 export function MapView({ sources }: { sources: StyleSources }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const compassRef = useRef<NavigationControl | null>(null);
+  const oldMapLayer = useRef<OldMapLayer | null>(null);
   const failedSources = useRef(new Set<string>());
   const lastRecovery = useRef(0);
   const [map, setMap] = useState<MLMap | null>(null);
@@ -90,6 +95,7 @@ export function MapView({ sources }: { sources: StyleSources }) {
   const filter = useAppState((s) => s.filter);
   const selectedRef = useAppState((s) => s.selectedRef);
   const view = useAppState((s) => s.view);
+  const oldMap = useAppState((s) => s.oldMap);
   const flyTo = useAppState((s) => s.flyTo);
 
   // Crear el mapa (una sola vegada).
@@ -186,12 +192,17 @@ export function MapView({ sources }: { sources: StyleSources }) {
     const onOnline = () => recoverFailedSources(m);
     window.addEventListener("online", onOnline);
 
+    oldMapLayer.current = createOldMapLayer(m, (failed) =>
+      showToast(`No s'ha pogut carregar el plànol de ${failed.year}. Torna-ho a provar més tard.`),
+    );
+
     m.on("load", () => setMap(m));
     mapHandle.current = m;
     // Accés per a proves des de la consola del navegador.
     (window as unknown as { __mapa?: MLMap }).__mapa = m;
     return () => {
       window.removeEventListener("online", onOnline);
+      oldMapLayer.current?.show(null);
       mapHandle.current = null;
       m.remove();
     };
@@ -262,7 +273,7 @@ export function MapView({ sources }: { sources: StyleSources }) {
     };
   }, [map, selectedRef, styleRev]);
 
-  // Vista: mapa, ortofoto actual, ortofoto històrica o 3D.
+  // Vista: mapa, ortofoto actual, ortofoto històrica, plànols antics o 3D.
   useEffect(() => {
     if (!map) return;
     const v = viewVisibility(view);
@@ -276,10 +287,13 @@ export function MapView({ sources }: { sources: StyleSources }) {
     vis(LAYER.orto, v.orto);
     vis(LAYER.ortoHist, v.ortoHist);
     vis(LAYER.buildings, v.buildings);
+    for (const id of LABEL_LAYER_IDS) vis(id, v.labels);
     // Les icones de botigues i serveis només a la vista de mapa.
     vis("pois", view === "mapa");
-    map.setPaintProperty(LAYER.line, "line-color", v.imagery ? "#ffffff" : "#8b929c");
-    map.setPaintProperty(LAYER.illes, "line-color", v.imagery ? "#ffffff" : "#7c8591");
+    // Sobre les ortofotos, línies blanques; sobre el paper dels plànols antics, vermelles.
+    const overImagery = view === "antics" ? "#c1121f" : "#ffffff";
+    map.setPaintProperty(LAYER.line, "line-color", v.imagery ? overImagery : "#8b929c");
+    map.setPaintProperty(LAYER.illes, "line-color", v.imagery ? overImagery : "#7c8591");
     map.setPaintProperty(LAYER.fill, "fill-opacity", v.imagery ? 0.35 : 0.45);
 
     // La brúixola només té sentit a la vista 3D (on el mapa es pot girar i inclinar).
@@ -297,13 +311,32 @@ export function MapView({ sources }: { sources: StyleSources }) {
       map.touchPitch.enable();
       if (map.getPitch() < 30) map.easeTo({ pitch: 60, zoom: Math.max(map.getZoom(), 16), duration: 900 });
       if (!hasBuildings) showToast("Els volums 3D encara no estan disponibles.");
-    } else {
-      map.dragRotate.disable();
-      map.touchZoomRotate.disableRotation();
-      map.touchPitch.disable();
-      if (map.getPitch() > 0 || map.getBearing() !== 0) map.easeTo({ pitch: 0, bearing: 0, duration: 600 });
+      return;
     }
+
+    map.dragRotate.disable();
+    map.touchZoomRotate.disableRotation();
+    map.touchPitch.disable();
+    const flatten = () => {
+      if (map.getPitch() > 0 || map.getBearing() !== 0) map.easeTo({ pitch: 0, bearing: 0, duration: 600 });
+    };
+    flatten();
+    // Si es toca el mapa mentre s'aplana, l'animació s'atura: s'acaba quan el mapa torna a quedar quiet.
+    map.on("idle", flatten);
+    return () => {
+      map.off("idle", flatten);
+    };
   }, [map, view, styleRev, recoverFailedSources]);
+
+  // Plànol antic que es veu sota les parcel·les.
+  useEffect(() => {
+    if (!map) return;
+    const shown = view === "antics" ? oldMap : null;
+    oldMapLayer.current?.show(shown);
+    for (const m of OLD_MAPS) {
+      map.setLayoutProperty(oldMapCreditId(m), "visibility", m === shown ? "visible" : "none");
+    }
+  }, [map, view, oldMap, styleRev]);
 
   // Anar a una parcel·la.
   useEffect(() => {

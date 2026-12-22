@@ -58,6 +58,38 @@ button {
   color: var(--muted);
 }
 
+/* ---------- Plànols antics (sota el llenç del mapa) ---------- */
+
+.old-map {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.old-map[hidden] {
+  display: none;
+}
+
+/* Un nivell de zoom d'un plànol: oldMapLayer.ts el mou i l'escala amb «transform». */
+.old-map > div > div {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+
+.old-map img {
+  position: absolute;
+  width: 257px;
+  height: 257px;
+  opacity: 0;
+}
+
+.old-map img.ok {
+  opacity: 1;
+}
+
 /* ---------- Barra superior ---------- */
 
 .overlay-top {
@@ -297,7 +329,8 @@ button {
   border: 0;
   background: transparent;
   border-radius: 19px;
-  padding: 7px 13px;
+  /* Més estret a les pantalles petites, perquè hi càpiguen totes les vistes. */
+  padding: 7px clamp(8px, 3vw, 13px);
   font-size: 14px;
   font-weight: 600;
   color: var(--muted);
@@ -306,6 +339,25 @@ button {
 .views button.on {
   background: var(--primary);
   color: #fff;
+}
+
+.years {
+  width: min-content;
+  background: var(--bg);
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+}
+
+.years .views {
+  box-shadow: none;
+}
+
+.years p {
+  margin: 0;
+  padding: 1px 14px 9px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--muted);
 }
 
 .off-dot {

@@ -81,7 +81,7 @@ function OfflineSection() {
       )}
       {error && <p className="error">{error}</p>}
       <p className="muted small">
-        Les vistes d'ortofoto, {HIST_YEAR} i 3D necessiten connexió: no es descarreguen per estalviar espai.
+        Les vistes d'ortofoto, {HIST_YEAR}, Antics i 3D necessiten connexió: no es descarreguen per estalviar espai.
       </p>
       {offline.complete &&
         !download &&

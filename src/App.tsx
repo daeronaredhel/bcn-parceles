@@ -6,7 +6,7 @@ import { FilterSheet } from "./components/FilterSheet";
 import { MenuPanel } from "./components/MenuPanel";
 import { ParcelSheet } from "./components/ParcelSheet";
 import { TopBar } from "./components/TopBar";
-import { FilterPill, ViewSwitcher } from "./components/ViewSwitcher";
+import { FilterPill, ViewSwitcher, YearSwitcher } from "./components/ViewSwitcher";
 import { loadNotes } from "./lib/notes";
 import { refreshOfflineStatus } from "./lib/offlineState";
 import { isIndexReady, loadParcelIndex } from "./lib/parcelIndex";
@@ -94,6 +94,7 @@ export function App() {
       <div className="overlay-top">
         <TopBar />
         <ViewSwitcher />
+        <YearSwitcher />
         <FilterPill />
       </div>
       <Banners />
