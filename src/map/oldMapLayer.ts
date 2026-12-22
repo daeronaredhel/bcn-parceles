@@ -25,8 +25,6 @@ interface Level {
 interface Sheet {
   plan: OldPlan;
   el: HTMLDivElement;
-  /** Contorn en coordenades Mercator (de 0 a 1). */
-  outline: MercatorCoordinate[];
   levels: Level[];
 }
 
@@ -86,7 +84,7 @@ export function createOldMapLayer(map: MLMap, onFail: (oldMap: OldMap) => void):
     }
   }
 
-  function levelFor(sheet: Sheet, z: number, x0: number, y0: number): Level {
+  function levelFor(sheet: Sheet, z: number, x0: number, y0: number, outline: MercatorCoordinate[]): Level {
     const { levels } = sheet;
     const last = levels.at(-1);
     if (last?.z === z) return last;
@@ -94,7 +92,7 @@ export function createOldMapLayer(map: MLMap, onFail: (oldMap: OldMap) => void):
     if (!level) {
       const el = document.createElement("div");
       const n = 2 ** z;
-      const points = sheet.outline.map((c) => `${(c.x * n - x0) * TILE}px ${(c.y * n - y0) * TILE}px`);
+      const points = outline.map((c) => `${(c.x * n - x0) * TILE}px ${(c.y * n - y0) * TILE}px`);
       el.style.clipPath = `polygon(${points.join(",")})`;
       level = { z, x0, y0, el, tiles: new Map() };
     }
@@ -114,16 +112,17 @@ export function createOldMapLayer(map: MLMap, onFail: (oldMap: OldMap) => void):
     const nw = MercatorCoordinate.fromLngLat(bounds.getNorthWest());
     const se = MercatorCoordinate.fromLngLat(bounds.getSouthEast());
     for (const sheet of sheets) {
-      const { plan, outline } = sheet;
+      const { plan } = sheet;
       const z = Math.min(plan.maxzoom, Math.max(plan.minzoom, Math.round(map.getZoom() + 1 + EXTRA_ZOOM)));
       const n = 2 ** z;
+      const outline = plan.outline(z).map((p) => MercatorCoordinate.fromLngLat(p));
       const xs = outline.map((c) => c.x);
       const ys = outline.map((c) => c.y);
       const x0 = Math.floor(Math.max(nw.x, Math.min(...xs)) * n);
       const x1 = Math.floor(Math.min(se.x, Math.max(...xs)) * n);
       const y0 = Math.floor(Math.max(nw.y, Math.min(...ys)) * n);
       const y1 = Math.floor(Math.min(se.y, Math.max(...ys)) * n);
-      const level = levelFor(sheet, z, x0, y0);
+      const level = levelFor(sheet, z, x0, y0, outline);
       for (const [key, img] of level.tiles) {
         const [x, y] = key.split("/").map(Number);
         if (x < x0 - 1 || x > x1 + 1 || y < y0 - 1 || y > y1 + 1) {
@@ -176,7 +175,6 @@ export function createOldMapLayer(map: MLMap, onFail: (oldMap: OldMap) => void):
       sheets = (oldMap?.plans ?? []).map((plan) => ({
         plan,
         el: document.createElement("div"),
-        outline: plan.outline.map((p) => MercatorCoordinate.fromLngLat(p)),
         levels: [],
       }));
       root.replaceChildren(...sheets.map((s) => s.el));

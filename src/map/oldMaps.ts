@@ -8,8 +8,8 @@ export interface OldPlan {
   tile: (z: number, x: number, y: number) => string;
   minzoom: number;
   maxzoom: number;
-  /** Contorn del plànol. El que queda fora no es demana ni es dibuixa. */
-  outline: LngLat[];
+  /** Contorn del plànol en un nivell de zoom de les imatges. El que queda fora no es demana ni es dibuixa. */
+  outline: (z: number) => LngLat[];
 }
 
 export interface OldMap {
@@ -41,42 +41,54 @@ const muhba = (id: string, outline: LngLat[]): OldPlan => ({
   tile: (z, x, y) => `https://www.barcelona.cat/museuhistoria/cartahistorica/tileserver/${id}/${z}/${x}/${y}.png`,
   minzoom: 11,
   maxzoom: 17,
-  outline,
+  outline: () => outline,
 });
 
 const quarterons: OldPlan = {
   tile: (z, x, y) => `https://darreramirada.ajuntament.barcelona.cat/maps/collageV11/${z}/${x}/${y}.png`,
   minzoom: 13,
   maxzoom: 22,
-  outline: box(2.162, 41.373, 2.188, 41.3915),
+  outline: () => box(2.162, 41.373, 2.188, 41.3915),
 };
 
 const military: OldPlan = {
   tile: (z, x, y) => `https://tilemaps.icgc.cat/vt/tiles/2025bcn1827_8a22_riobilin/${z}/${x}/${y}.png`,
   minzoom: 10,
   maxzoom: 22,
-  outline: box(2.13, 41.346, 2.213, 41.414),
+  outline: () => box(2.13, 41.346, 2.213, 41.414),
 };
 
 /** Mitja amplada del món en metres (EPSG:3857). */
 const HALF_WORLD = 20037508.342789244;
 
 /** De lluny, l'escala 1:2000, que té els noms dels carrers; de prop (zoom 18 del mapa), la 1:500. */
+const martorellScale = (z: number) => (z < 19 + 2 * EXTRA_ZOOM ? 2000 : 500);
+
+/** Contorn exacte de l'escala 1:2000: just a fora, el servidor hi posa trossos d'un mapa actual. */
+const MARTORELL_2000: LngLat[] = [
+  [2.1861, 41.4635], [2.2098, 41.4453], [2.2142, 41.4337], [2.2368, 41.4209], [2.2111, 41.4007], [2.2002, 41.389],
+  [2.1905, 41.3734], [2.1881, 41.3657], [2.1841, 41.3637], [2.177, 41.3538], [2.1737, 41.353], [2.1521, 41.3366],
+  [2.1515, 41.3366], [2.1358, 41.3485], [2.1316, 41.3541], [2.1281, 41.3544], [2.12, 41.3688], [2.1137, 41.3711],
+  [2.1081, 41.3775], [2.1027, 41.3783], [2.0975, 41.3819], [2.1013, 41.3844], [2.0967, 41.3944], [2.0993, 41.3987],
+  [2.1136, 41.3992], [2.1148, 41.403], [2.1126, 41.4039], [2.1141, 41.4054], [2.1116, 41.408], [2.1209, 41.4149],
+  [2.127, 41.415], [2.1308, 41.4178], [2.1284, 41.4206], [2.1563, 41.4417], [2.1612, 41.4432], [2.1672, 41.4499],
+  [2.1817, 41.4533], [2.1815, 41.4606], [2.1854, 41.4635],
+];
+
 const martorell: OldPlan = {
   tile: (z, x, y) => {
-    const layer = z < 19 + 2 * EXTRA_ZOOM ? "Martorell2000" : "Martorell500";
     const size = (2 * HALF_WORLD) / 2 ** z;
     const west = x * size - HALF_WORLD;
     const north = HALF_WORLD - y * size;
     return (
       "https://geo.bcn.cat/mapproxy/service?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap" +
-      `&LAYERS=${layer}&STYLES=&CRS=EPSG:3857&BBOX=${west},${north - size},${west + size},${north}` +
-      "&WIDTH=256&HEIGHT=256&FORMAT=image/jpeg"
+      `&LAYERS=Martorell${martorellScale(z)}&STYLES=&CRS=EPSG:3857&WIDTH=256&HEIGHT=256&FORMAT=image/jpeg` +
+      `&BBOX=${west},${north - size},${west + size},${north}`
     );
   },
   minzoom: 11,
   maxzoom: 20,
-  outline: box(2.08, 41.32, 2.25, 41.48),
+  outline: (z) => (martorellScale(z) === 2000 ? MARTORELL_2000 : box(2.08, 41.32, 2.25, 41.48)),
 };
 
 export const OLD_MAPS: OldMap[] = [
@@ -108,7 +120,7 @@ export const OLD_MAPS: OldMap[] = [
   },
   {
     year: "1890",
-    title: "Plànol de Pere García Faria.",
+    title: "Plànol de Pere García Faria. Té poc detall: es veu millor de lluny.",
     credit: "Plànol de 1890: MUHBA (CC BY-NC-SA 4.0)",
     paper: PAPER,
     plans: [
