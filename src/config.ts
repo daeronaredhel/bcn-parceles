@@ -52,10 +52,13 @@ export type DataKey = keyof typeof DATA_FILES;
 export const OFFLINE_KEYS: DataKey[] = ["parceles", "index", "mapaBase"];
 
 /**
- * Edificis en 3D (només en línia; no es descarreguen per estalviar espai, 9 MB).
- * Parts d'edifici d'Overture Maps / OpenStreetMap amb el nombre de plantes, assignades a cada parcel·la.
+ * Edificis en 3D (només en línia; no es descarreguen per estalviar espai).
+ * Parts d'edifici del Cadastre amb el nombre de plantes (alçada aproximada: 3 m per planta i 1 m més per a la
+ * planta baixa) i, per als edificis singulars (torres, esglésies...), l'alçada mesurada d'OpenStreetMap.
+ * Les parcel·les que el Cadastre encara deixa buides (obra nova) prenen els edificis d'Overture Maps.
+ * Es fan amb scripts/cadastre_3d.py.
  */
-export const BUILDINGS_FILE: string | null = "edificis-2026-12.pmtiles";
+export const BUILDINGS_FILE: string | null = "edificis-cadastre-2026-08.pmtiles";
 
 /** Color per a les parcel·les amb fitxa però sense color triat. */
 export const DEFAULT_NOTE_COLOR = "#64748b";
@@ -121,7 +124,7 @@ export const CREDITS = [
   { what: "Plànol Martorell", who: "Ajuntament de Barcelona", license: "reutilització citant la font" },
   {
     what: "Edificis 3D",
-    who: "Overture Maps Foundation i © col·laboradors d'OpenStreetMap (alçada a partir del nombre de plantes)",
-    license: "ODbL",
+    who: "Elaborat a partir de les dades INSPIRE d'edificis de la Direcció General del Cadastre (nombre de plantes; l'alçada és aproximada). Torres, esglésies i altres edificis singulars, i edificis nous que el Cadastre encara no té: Overture Maps Foundation, amb dades de © col·laboradors d'OpenStreetMap, Global ML Building Footprints de Microsoft i obra derivada de BTN 2024 de l'IGN (ign.es)",
+    license: "Cadastre: llicència d'ús INSPIRE · OpenStreetMap i Microsoft: ODbL · IGN: CC BY 4.0",
   },
 ];

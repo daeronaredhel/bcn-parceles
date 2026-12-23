@@ -41,8 +41,8 @@ export const LAYER = {
 export const NOTES_SOURCE = "anotacions";
 /** Font i capa buides de cada plànol antic: només serveixen perquè el mapa en mostri el crèdit. */
 export const oldMapCreditId = (m: OldMap) => `antic-${m.year}`;
-/** Color dels edificis sense fitxa (més clar si no se'n coneix l'alçada). */
-export const BUILDING_COLOR: ExpressionSpecification = ["case", ["has", "sa"], "#ece8e1", "#d8d1c5"];
+/** Color dels edificis sense fitxa. */
+export const BUILDING_COLOR = "#d8d1c5";
 const TRANSPARENT = "rgba(0,0,0,0)";
 const SELECTED = "#facc15";
 
@@ -173,7 +173,7 @@ export function buildStyle(src: StyleSources): StyleSpecification {
     sources.edificis = {
       type: "vector",
       url: `pmtiles://${src.buildingsUrl}`,
-      attribution: "Edificis: Overture Maps, © col·laboradors d'OpenStreetMap",
+      attribution: "Edificis: a partir del Cadastre, Overture Maps i © col·laboradors d'OpenStreetMap",
     };
     layers.push({
       id: LAYER.buildings,
