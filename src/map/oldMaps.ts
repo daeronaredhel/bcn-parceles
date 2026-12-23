@@ -46,10 +46,10 @@ const muhba = (id: string, outline: LngLat[]): OldPlan => ({
 });
 
 /**
- * Escaneig de la Cartoteca Digital de l'ICGC, encaixat sobre els carrers d'avui i servit per la mateixa app.
+ * Escaneig d'un arxiu, encaixat sobre els carrers d'avui i servit per la mateixa app.
  * Les imatges i el contorn surten de scripts/planols_antics.py.
  */
-const cartoteca = (year: string, outline: LngLat[]): OldPlan => ({
+const fitted = (year: string, outline: LngLat[]): OldPlan => ({
   tile: (z, x, y) => dataUrl(`planols/${year}/${z}/${x}/${y}.webp`),
   minzoom: 12,
   maxzoom: 17,
@@ -105,12 +105,37 @@ const martorell: OldPlan = {
 
 export const OLD_MAPS: OldMap[] = [
   {
+    year: "1492",
+    title: "Recreació de Salvador Sanpere i Miquel, dibuixada el 1891, amb noms de carrer.",
+    credit: "Plànol de 1492: Arxiu Històric de la Ciutat de Barcelona, R. 02901",
+    paper: PAPER,
+    plans: [
+      fitted("1492", [
+        [2.156, 41.37964], [2.16203, 41.38675], [2.16716, 41.39259], [2.17123, 41.39732], [2.19081, 41.38798], [2.18632, 41.38265],
+        [2.18141, 41.37664], [2.17597, 41.37019], [2.17135, 41.37242], [2.16256, 41.37652],
+      ]),
+    ],
+  },
+  {
+    year: "1715",
+    title: "Plànol militar de cap a 1715, abans de la Ciutadella. És una còpia de 1890.",
+    credit: "Plànol de cap a 1715: Arxiu Històric de la Ciutat de Barcelona, R. 02949",
+    paper: PAPER,
+    plans: [
+      fitted("1715", [
+        [2.126, 41.36994], [2.14184, 41.38399], [2.15744, 41.39809], [2.16528, 41.4051], [2.17717, 41.39766], [2.18141, 41.40141],
+        [2.1909, 41.39535], [2.19722, 41.39137], [2.19318, 41.38781], [2.19584, 41.38488], [2.19836, 41.38193], [2.18531, 41.37024],
+        [2.17215, 41.35865], [2.15471, 41.34314], [2.12952, 41.35912], [2.13519, 41.36413],
+      ]),
+    ],
+  },
+  {
     year: "1806",
     title: "Plànol de Laborde: la ciutat emmurallada, la Ciutadella i Montjuïc.",
     credit: "Plànol de 1806: ICGC",
     paper: PAPER,
     plans: [
-      cartoteca("1806", [
+      fitted("1806", [
         [2.14219, 41.37342], [2.15568, 41.38379], [2.16691, 41.39234], [2.17922, 41.40195], [2.18979, 41.39377], [2.20396, 41.38292],
         [2.19901, 41.37911], [2.19526, 41.37628], [2.18396, 41.36806], [2.17761, 41.3634], [2.17379, 41.36054], [2.16621, 41.35476],
         [2.15436, 41.36412],
@@ -149,7 +174,7 @@ export const OLD_MAPS: OldMap[] = [
     credit: "Plànol de 1877: ICGC",
     paper: PAPER,
     plans: [
-      cartoteca("1877", [
+      fitted("1877", [
         [2.08919, 41.38892], [2.10166, 41.39862], [2.1079, 41.4034], [2.11414, 41.40806], [2.12991, 41.41945], [2.13951, 41.42656],
         [2.14911, 41.43382], [2.16823, 41.44847], [2.1746, 41.45329], [2.18412, 41.46038], [2.19726, 41.45045], [2.20163, 41.44708],
         [2.20597, 41.44365], [2.21241, 41.4384], [2.22509, 41.42782], [2.22939, 41.42438], [2.23375, 41.42103], [2.24909, 41.40949],

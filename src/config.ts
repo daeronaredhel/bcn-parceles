@@ -98,6 +98,11 @@ export const CREDITS = [
     license: "CC BY-NC-SA 4.0",
   },
   {
+    what: "Plànols de 1492 (S. Sanpere i Miquel, 1891) i de cap a 1715 (còpia de 1890)",
+    who: "Arxiu Històric de la Ciutat de Barcelona (AHCB), Col·lecció de Plànols, R. 02901 i R. 02949. Encaixats sobre els carrers d'avui per a aquesta app",
+    license: "reutilització citant l'arxiu",
+  },
+  {
     what: "Plànols de 1806 i 1877",
     who: "Institut Cartogràfic i Geològic de Catalunya (ICGC), Cartoteca Digital. Encaixats sobre els carrers d'avui per a aquesta app",
     license: "domini públic",

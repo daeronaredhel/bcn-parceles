@@ -1,9 +1,9 @@
-"""Fa les imatges dels plànols antics que serveix la mateixa app (1806 i 1877).
+"""Fa les imatges dels plànols antics que serveix la mateixa app (1492, 1715, 1806 i 1877).
 
-Baixa l'escaneig de la Cartoteca Digital de l'ICGC, el deforma perquè encaixi amb els carrers d'avui i el talla
-en imatges de 256 px. A scripts/planols/<any>.json hi ha l'adreça de l'escaneig, el contorn del plànol i els
-punts de control: [x, y, longitud, latitud], amb x i y en píxels de l'escaneig. Els de «cruilles» són cruïlles
-llegides una per una pel nom dels carrers, i manen més que els de «punts».
+Baixa l'escaneig (de l'Arxiu Històric de la Ciutat o de la Cartoteca Digital de l'ICGC), el deforma perquè encaixi
+amb els carrers d'avui i el talla en imatges de 256 px. A scripts/planols/<any>.json hi ha l'adreça de l'escaneig, el
+contorn del plànol i els punts de control: [x, y, longitud, latitud], amb x i y en píxels de l'escaneig. Els de
+«cruilles» són cruïlles llegides una per una, i manen més que els de «punts».
 Al final escriu el contorn que va a src/map/oldMaps.ts.
 
 Ús: planols_antics.py <any> <carpeta de sortida> [escaneig ja baixat]
@@ -75,15 +75,21 @@ class Fit:
         return ground
 
 
+def fetch_image(url):
+    with urllib.request.urlopen(url, timeout=180) as r:
+        return np.asarray(Image.open(BytesIO(r.read())).convert("RGB"))
+
+
 def download(conf):
-    """El servidor no dona imatges de més de 9000 px: es baixa a trossos."""
+    """La Cartoteca de l'ICGC no dona imatges de més de 9000 px: es baixen a trossos. L'Arxiu Històric dona el fitxer sencer."""
+    if conf["escaneig"].endswith(".jpg"):
+        return fetch_image(conf["escaneig"])
     w, h = conf["mida"]
     scan = np.empty((h, w, 3), np.uint8)
     for y in range(0, h, 4000):
         for x in range(0, w, 4000):
             region = f"{x},{y},{min(4000, w - x)},{min(4000, h - y)}"
-            with urllib.request.urlopen(f"{conf['escaneig']}/{region}/full/0/default.jpg", timeout=180) as r:
-                part = np.asarray(Image.open(BytesIO(r.read())).convert("RGB"))
+            part = fetch_image(f"{conf['escaneig']}/{region}/full/0/default.jpg")
             scan[y : y + part.shape[0], x : x + part.shape[1]] = part
     return scan
 
