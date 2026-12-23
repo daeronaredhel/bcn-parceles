@@ -93,13 +93,18 @@ export const CREDITS = [
   { what: "Mapa base", who: "© col·laboradors d'OpenStreetMap, estil Protomaps", license: "ODbL" },
   { what: "Ortofoto actual i de 1946 (vol americà)", who: "Institut Cartogràfic i Geològic de Catalunya (ICGC)", license: "CC BY 4.0" },
   {
+    what: "Plànols de 1806 i 1877",
+    who: "Institut Cartogràfic i Geològic de Catalunya (ICGC), Cartoteca Digital. Encaixats sobre els carrers d'avui per a aquesta app",
+    license: "domini públic",
+  },
+  {
     what: "Plànol militar de 1823-1827",
     who: "Institut Cartogràfic i Geològic de Catalunya (ICGC); original del Service historique de la Défense",
     license: "reutilització citant la font",
   },
   { what: "Quarterons de Garriga i Roca", who: "Ajuntament de Barcelona", license: "CC BY 3.0" },
   {
-    what: "Plànols de 1859, 1890 i 1903",
+    what: "Plànols de 1859 i 1903",
     who: "Museu d'Història de Barcelona (MUHBA), Carta Històrica de Barcelona",
     license: "CC BY-NC-SA 4.0",
   },

@@ -1,4 +1,5 @@
 // Plànols antics de la vista «Antics»: d'on surten, quina zona cobreixen i com se citen.
+import { dataUrl } from "../config";
 
 type LngLat = [number, number];
 
@@ -40,6 +41,17 @@ const box = (west: number, south: number, east: number, north: number): LngLat[]
 const muhba = (id: string, outline: LngLat[]): OldPlan => ({
   tile: (z, x, y) => `https://www.barcelona.cat/museuhistoria/cartahistorica/tileserver/${id}/${z}/${x}/${y}.png`,
   minzoom: 11,
+  maxzoom: 17,
+  outline: () => outline,
+});
+
+/**
+ * Escaneig de la Cartoteca Digital de l'ICGC, encaixat sobre els carrers d'avui i servit per la mateixa app.
+ * Les imatges i el contorn surten de scripts/planols_antics.py.
+ */
+const cartoteca = (year: string, outline: LngLat[]): OldPlan => ({
+  tile: (z, x, y) => dataUrl(`planols/${year}/${z}/${x}/${y}.webp`),
+  minzoom: 12,
   maxzoom: 17,
   outline: () => outline,
 });
@@ -93,6 +105,19 @@ const martorell: OldPlan = {
 
 export const OLD_MAPS: OldMap[] = [
   {
+    year: "1806",
+    title: "Plànol de Laborde: la ciutat emmurallada, la Ciutadella i Montjuïc.",
+    credit: "Plànol de 1806: ICGC",
+    paper: PAPER,
+    plans: [
+      cartoteca("1806", [
+        [2.14219, 41.37342], [2.15568, 41.38379], [2.16691, 41.39234], [2.17922, 41.40195], [2.18979, 41.39377], [2.20396, 41.38292],
+        [2.19901, 41.37911], [2.19526, 41.37628], [2.18396, 41.36806], [2.17761, 41.3634], [2.17379, 41.36054], [2.16621, 41.35476],
+        [2.15436, 41.36412],
+      ]),
+    ],
+  },
+  {
     year: "1823",
     title: "Plànol militar francès, 1823-1827. Només una part de fora muralles.",
     credit: "Plànol de 1823-1827: ICGC, original del Service historique de la Défense",
@@ -119,16 +144,18 @@ export const OLD_MAPS: OldMap[] = [
     ],
   },
   {
-    year: "1890",
-    title: "Plànol de Pere García Faria. Té poc detall: es veu millor de lluny.",
-    credit: "Plànol de 1890: MUHBA (CC BY-NC-SA 4.0)",
+    year: "1877",
+    title: "Plànol d'Eudald Puig. En groc, l'Eixample projectat.",
+    credit: "Plànol de 1877: ICGC",
     paper: PAPER,
     plans: [
-      muhba("o1890_v2", [
-        [2.1864, 41.5096],
-        [2.306, 41.4487],
-        [2.1834, 41.3223],
-        [2.0615, 41.3912],
+      cartoteca("1877", [
+        [2.08919, 41.38892], [2.10166, 41.39862], [2.1079, 41.4034], [2.11414, 41.40806], [2.12991, 41.41945], [2.13951, 41.42656],
+        [2.14911, 41.43382], [2.16823, 41.44847], [2.1746, 41.45329], [2.18412, 41.46038], [2.19726, 41.45045], [2.20163, 41.44708],
+        [2.20597, 41.44365], [2.21241, 41.4384], [2.22509, 41.42782], [2.22939, 41.42438], [2.23375, 41.42103], [2.24909, 41.40949],
+        [2.23037, 41.39602], [2.22408, 41.39145], [2.21147, 41.3821], [2.19869, 41.37267], [2.19236, 41.36787], [2.18291, 41.36058],
+        [2.16747, 41.34842], [2.15496, 41.33865], [2.14624, 41.3454], [2.13963, 41.35043], [2.1352, 41.35374], [2.12409, 41.36188],
+        [2.11971, 41.3652], [2.1066, 41.37537],
       ]),
     ],
   },
@@ -159,3 +186,6 @@ export const OLD_MAPS: OldMap[] = [
     plans: [martorell],
   },
 ];
+
+/** El que surt el primer cop que s'obre la vista: els Quarterons. */
+export const DEFAULT_OLD_MAP = OLD_MAPS.find((m) => m.year === "1859") ?? OLD_MAPS[0];

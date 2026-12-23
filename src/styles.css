@@ -377,6 +377,10 @@ button {
   box-shadow: none;
 }
 
+.years button {
+  padding-inline: clamp(7px, 2.4vw, 13px);
+}
+
 .years p {
   margin: 0;
   padding: 1px 14px 9px;

@@ -2,7 +2,7 @@
 import { useSyncExternalStore } from "react";
 import type { BBox, ParcelNote } from "./db";
 import type { OfflineStatus, Progress } from "./offline";
-import { OLD_MAPS, type OldMap } from "../map/oldMaps";
+import { DEFAULT_OLD_MAP, type OldMap } from "../map/oldMaps";
 
 export type ViewMode = "mapa" | "orto" | "historica" | "antics" | "3d";
 export type Panel = null | "filtre" | "menu";
@@ -51,7 +51,7 @@ let state: AppState = {
   selectedRef: null,
   selectedInfo: null,
   view: "mapa",
-  oldMap: OLD_MAPS[1], // 1859: els Quarterons
+  oldMap: DEFAULT_OLD_MAP,
   filter: { tags: [], mode: "any", hide: true },
   panel: null,
   flyTo: null,

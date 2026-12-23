@@ -12,7 +12,7 @@ Funciona sense connexió (mapa base i parcel·les). Les fitxes es guarden només
 | Mapa | Protomaps / OpenStreetMap (extracte de Barcelona, `public/data/mapa-base-*.pmtiles`) | Sí (cal descarregar-lo des de l'app) |
 | Ortofoto | ICGC, teselles WMTS `mapa-base/wmts/orto` | No |
 | 1946 | ICGC, WMS `orto-territorial`, capa `ortofoto_blanc_i_negre_1945-1946` (per a Barcelona, fotos de 1946) | No |
-| Antics | Plànols de 1823-1827 (ICGC), 1859 (Quarterons de Garriga i Roca, de l'Ajuntament, sobre el plànol de Cerdà, del MUHBA), 1890 i 1903 (MUHBA) i 1927-1935 (Martorell, de l'Ajuntament) | No |
+| Antics | Plànols de 1806 i 1877 (escanejos de l'ICGC, `public/data/planols/`), 1823-1827 (ICGC), 1859 (Quarterons de Garriga i Roca, de l'Ajuntament, sobre el plànol de Cerdà, del MUHBA), 1903 (MUHBA) i 1927-1935 (Martorell, de l'Ajuntament) | No |
 | 3D | Overture Maps / OpenStreetMap: parts d'edifici amb nombre de plantes (`public/data/edificis-*.pmtiles`) | No |
 
 Les parcel·les (`public/data/parceles-*.pmtiles`) i l'índex de referències
@@ -47,6 +47,10 @@ npm run preview    # serveix dist/ (amb service worker)
 - Mapa base: `go-pmtiles extract https://build.protomaps.com/AAAAMMDD.pmtiles mapa-base-AAAAMMDD.pmtiles --bbox=1.98,41.27,2.33,41.51 --maxzoom=15`.
 - `overture_buildings.py` + `buildings_3d.py`: parts d'edifici d'Overture (OSM) → alçada (plantes × 3,2 m) i parcel·la on cauen; després `tippecanoe -Z15 -z16 -l edificis`.
 - `make_icons.py`: icones de l'app.
+- `planols_antics.py`: plànols de 1806 i 1877. Baixa l'escaneig de la Cartoteca Digital de l'ICGC (domini públic), l'encaixa
+  sobre els carrers d'avui amb els punts de control de `scripts/planols/<any>.json` i en fa les imatges:
+  `python3 scripts/planols_antics.py 1877 public/data/planols/1877`. Per corregir un lloc que no encaixi, cal afegir-hi
+  cruïlles (a la llista `cruilles`), tornar a fer les imatges i copiar a `src/map/oldMaps.ts` el contorn que escriu al final.
 
 Quan canvien les dades, cal canviar el nom del fitxer (data) i la mida a `src/config.ts` (`DATA_FILES`):
 l'app avisa que hi ha mapes nous i els torna a descarregar.

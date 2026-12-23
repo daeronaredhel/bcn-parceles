@@ -30,6 +30,31 @@ interface Sheet {
 
 const loaded = (img: HTMLImageElement) => img.complete && img.naturalWidth > 0;
 
+interface Point {
+  x: number;
+  y: number;
+}
+
+/** Cert si el polígon toca el quadrat de costat 1 que comença a (x, y): el retalla pels quatre costats i mira si en queda res. */
+function touches(polygon: Point[], x: number, y: number): boolean {
+  const sides = [
+    (p: Point) => p.x - x,
+    (p: Point) => x + 1 - p.x,
+    (p: Point) => p.y - y,
+    (p: Point) => y + 1 - p.y,
+  ];
+  let points = polygon;
+  for (const side of sides) {
+    points = points.flatMap((p, i) => {
+      const q = points[(i + 1) % points.length];
+      const [a, b] = [side(p), side(q)]; // positiu, a dins
+      const cut = { x: p.x + ((q.x - p.x) * a) / (a - b), y: p.y + ((q.y - p.y) * a) / (a - b) };
+      return [...(a >= 0 ? [p] : []), ...(a >= 0 !== b >= 0 ? [cut] : [])];
+    });
+  }
+  return points.length > 0;
+}
+
 function removeTile(img: HTMLImageElement) {
   img.onload = img.onerror = null;
   img.removeAttribute("src"); // atura la descàrrega si encara no havia acabat
@@ -123,6 +148,7 @@ export function createOldMapLayer(map: MLMap, onFail: (oldMap: OldMap) => void):
       const y0 = Math.floor(Math.max(nw.y, Math.min(...ys)) * n);
       const y1 = Math.floor(Math.min(se.y, Math.max(...ys)) * n);
       const level = levelFor(sheet, z, x0, y0, outline);
+      const area = outline.map((c) => ({ x: c.x * n, y: c.y * n }));
       for (const [key, img] of level.tiles) {
         const [x, y] = key.split("/").map(Number);
         if (x < x0 - 1 || x > x1 + 1 || y < y0 - 1 || y > y1 + 1) {
@@ -133,7 +159,8 @@ export function createOldMapLayer(map: MLMap, onFail: (oldMap: OldMap) => void):
       for (let x = x0; x <= x1; x++) {
         for (let y = y0; y <= y1; y++) {
           const key = `${x}/${y}`;
-          if (level.tiles.has(key)) continue;
+          // Els fulls estan girats: a les cantonades hi ha imatges que no toquen el plànol i que potser ni existeixen.
+          if (level.tiles.has(key) || !touches(area, x, y)) continue;
           const img = document.createElement("img");
           img.alt = "";
           // Les imatges fan un píxel de més (vegeu styles.css) perquè no es vegin ratlles entre l'una i l'altra.
