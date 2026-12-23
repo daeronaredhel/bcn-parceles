@@ -166,7 +166,8 @@ export function buildStyle(src: StyleSources): StyleSpecification {
         "fill-extrusion-color": BUILDING_COLOR,
         "fill-extrusion-height": ["coalesce", ["get", "h"], 3],
         "fill-extrusion-base": ["coalesce", ["get", "b"], 0],
-        "fill-extrusion-opacity": 0.95,
+        // Opacitat 1: MapLibre dibuixa els volums d'una sola passada (amb menys, en fa dues).
+        "fill-extrusion-opacity": 1,
         "fill-extrusion-vertical-gradient": true,
       },
     });

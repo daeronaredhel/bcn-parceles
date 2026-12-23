@@ -11,7 +11,7 @@ import { loadNotes } from "./lib/notes";
 import { refreshOfflineStatus } from "./lib/offlineState";
 import { isIndexReady, loadParcelIndex } from "./lib/parcelIndex";
 import { getState, setState, showToast, useAppState } from "./lib/store";
-import { MapView } from "./map/MapView";
+import { MapArea } from "./map/MapArea";
 import type { StyleSources } from "./map/style";
 
 export function App() {
@@ -90,7 +90,7 @@ export function App() {
 
   return (
     <div className="app">
-      {sources ? <MapView sources={sources} /> : <div className="map loading">Carregant el mapa…</div>}
+      {sources ? <MapArea sources={sources} /> : <div className="map loading">Carregant el mapa…</div>}
       <div className="overlay-top">
         <TopBar />
         <ViewSwitcher />
