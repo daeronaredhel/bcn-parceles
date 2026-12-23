@@ -1,4 +1,5 @@
 // El mapa. Escolta l'estat de l'app (fitxes, filtre, selecció, vista) i l'aplica a l'estil.
+import type { FeatureCollection } from "geojson";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   GeolocateControl,
@@ -27,12 +28,14 @@ import {
 import { createOldMapLayer, type OldMapLayer } from "./oldMapLayer";
 import { OLD_MAPS } from "./oldMaps";
 import { ensurePmtilesProtocol, registerPmtiles } from "./pmtiles";
+import { NO_RECREATION, RECREATION_LAYER_IDS, RECREATION_SOURCE, loadRecreation } from "./recreations";
 import {
   BASE_LAYER_IDS,
   BUILDING_COLOR,
   LABEL_LAYER_IDS,
   LAYER,
   NOTES_SOURCE,
+  PARCEL_LINES,
   SELECTED_COLOR,
   TRANSPARENT,
   buildStyle,
@@ -43,6 +46,7 @@ import {
   viewVisibility,
   type StyleSources,
 } from "./style";
+import { isRecreation } from "./timeline";
 
 /** Espera abans de cada nou intent de llegir el que ha fallat (després del quart, sempre la darrera). */
 const RETRY_DELAYS = [1500, 4000, 10_000, 30_000];
@@ -157,8 +161,14 @@ export function MapView({
   const filter = useAppState((s) => s.filter);
   const selectedRef = useAppState((s) => s.selectedRef);
   const view = useAppState((s) => s.view);
-  const oldMap = useAppState((s) => s.oldMap);
+  const moment = useAppState((s) => s.moment);
   const flyTo = useAppState((s) => s.flyTo);
+  // Què hi ha sota les parcel·les a la vista «Antics»: un plànol o una recreació.
+  const plan = view === "antics" && !isRecreation(moment) ? moment : null;
+  const recreation = view === "antics" && isRecreation(moment) ? moment : null;
+  /** Augmenta quan torna la connexió, si hi havia una recreació que no s'havia pogut baixar. */
+  const [recreationTry, setRecreationTry] = useState(0);
+  const parcelLines = PARCEL_LINES[recreation ? "recreacio" : plan ? "planol" : viewVisibility(view).imagery ? "ortofoto" : "mapa"];
 
   // Crear el mapa (una sola vegada).
   useEffect(() => {
@@ -382,10 +392,10 @@ export function MapView({
       for (const id of LABEL_LAYER_IDS) vis(id, v.labels);
       // Les icones de botigues i serveis només a la vista de mapa.
       vis("pois", view === "mapa");
-      // Sobre les ortofotos, línies blanques; sobre el paper dels plànols antics, vermelles.
-      const overImagery = view === "antics" ? "#c1121f" : "#ffffff";
-      map.setPaintProperty(LAYER.line, "line-color", v.imagery ? overImagery : "#8b929c");
-      map.setPaintProperty(LAYER.illes, "line-color", v.imagery ? overImagery : "#7c8591");
+      map.setPaintProperty(LAYER.line, "line-color", parcelLines.line);
+      map.setPaintProperty(LAYER.line, "line-opacity", parcelLines.lineOpacity);
+      map.setPaintProperty(LAYER.illes, "line-color", parcelLines.illes);
+      map.setPaintProperty(LAYER.illes, "line-opacity", parcelLines.illesOpacity);
       map.setPaintProperty(LAYER.fill, "fill-opacity", v.imagery ? 0.35 : 0.45);
     });
     safely("resolució", () => {
@@ -427,19 +437,49 @@ export function MapView({
     return () => {
       map.off("idle", flatten);
     };
-  }, [map, view, styleRev, recoverSource]);
+  }, [map, view, parcelLines, styleRev, recoverSource]);
 
   // Plànol antic que es veu sota les parcel·les.
   useEffect(() => {
     if (!map) return;
-    const shown = view === "antics" ? oldMap : null;
-    oldMapLayer.current?.show(shown);
+    oldMapLayer.current?.show(plan);
     safely("crèdits dels plànols", () => {
       for (const m of OLD_MAPS) {
-        map.setLayoutProperty(oldMapCreditId(m), "visibility", m === shown ? "visible" : "none");
+        map.setLayoutProperty(oldMapCreditId(m), "visibility", m === plan ? "visible" : "none");
       }
     });
-  }, [map, view, oldMap, styleRev]);
+  }, [map, plan, styleRev]);
+
+  // Recreació que es veu sota les parcel·les. En passar d'una a l'altra, la vella es queda fins que arriba la nova.
+  useEffect(() => {
+    if (!map) return;
+    const setData = (data: FeatureCollection) =>
+      safely("recreació", () => map.getSource<GeoJSONSource>(RECREATION_SOURCE)?.setData(data));
+    safely("recreació", () => {
+      for (const id of RECREATION_LAYER_IDS) map.setLayoutProperty(id, "visibility", recreation ? "visible" : "none");
+    });
+    if (!recreation) {
+      setData(NO_RECREATION);
+      return;
+    }
+    let current = true;
+    const retry = () => setRecreationTry((n) => n + 1);
+    loadRecreation(recreation).then(
+      (data) => {
+        if (current) setData(data);
+      },
+      () => {
+        if (!current) return;
+        setData(NO_RECREATION);
+        showToast(`No s'ha pogut carregar la recreació de ${recreation.year}. Torna-ho a provar més tard.`);
+        window.addEventListener("online", retry, { once: true });
+      },
+    );
+    return () => {
+      current = false;
+      window.removeEventListener("online", retry);
+    };
+  }, [map, recreation, recreationTry, styleRev]);
 
   // Anar a una parcel·la.
   useEffect(() => {

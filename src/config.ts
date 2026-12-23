@@ -93,6 +93,11 @@ export const CREDITS = [
   { what: "Mapa base", who: "© col·laboradors d'OpenStreetMap, estil Protomaps", license: "ODbL" },
   { what: "Ortofoto actual i de 1946 (vol americà)", who: "Institut Cartogràfic i Geològic de Catalunya (ICGC)", license: "CC BY 4.0" },
   {
+    what: "Recreacions de Barcelona de l'any 260 al 1750",
+    who: "Museu d'Història de Barcelona (MUHBA), Carta Històrica de Barcelona, 300.000 km/s. Amb els colors canviats per a aquesta app",
+    license: "CC BY-NC-SA 4.0",
+  },
+  {
     what: "Plànols de 1806 i 1877",
     who: "Institut Cartogràfic i Geològic de Catalunya (ICGC), Cartoteca Digital. Encaixats sobre els carrers d'avui per a aquesta app",
     license: "domini públic",

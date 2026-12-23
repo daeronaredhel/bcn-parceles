@@ -1,8 +1,9 @@
-// Selector de vista (mapa, ortofoto actual, ortofoto històrica, plànols antics, 3D), any del plànol antic
-// i resum del filtre actiu.
+// Selector de vista (mapa, ortofoto actual, ortofoto històrica, plànols antics, 3D), línia del temps dels
+// plànols antics i resum del filtre actiu.
+import { useLayoutEffect, useRef } from "react";
 import { HIST_YEAR } from "../config";
 import { filteredNotes, isFilterActive, setState, showToast, useAppState, type ViewMode } from "../lib/store";
-import { OLD_MAPS } from "../map/oldMaps";
+import { TIMELINE, isRecreation } from "../map/timeline";
 import { Icon } from "./Icon";
 
 const VIEWS: { id: ViewMode; label: string; online: boolean }[] = [
@@ -41,27 +42,64 @@ export function ViewSwitcher() {
   );
 }
 
-/** Any del plànol, només a la vista «Antics». */
+/** Any del plànol o de la recreació, només a la vista «Antics». */
 export function YearSwitcher() {
   const view = useAppState((s) => s.view);
-  const oldMap = useAppState((s) => s.oldMap);
-  if (view !== "antics") return null;
+  return view === "antics" ? <Timeline /> : null;
+}
+
+/** Una tira d'anys que es llisca amb el dit, amb fletxes per anar d'un en un. */
+function Timeline() {
+  const moment = useAppState((s) => s.moment);
+  const index = TIMELINE.indexOf(moment);
+  const strip = useRef<HTMLDivElement>(null);
+  const opened = useRef(false);
+
+  // L'any triat queda al mig de la tira.
+  useLayoutEffect(() => {
+    const el = strip.current!;
+    const year = el.children[index] as HTMLElement;
+    el.scrollTo({
+      left: year.offsetLeft - (el.clientWidth - year.offsetWidth) / 2,
+      behavior: opened.current ? "smooth" : "instant",
+    });
+    opened.current = true;
+  }, [index]);
+
+  const arrow = (step: number, icon: string, label: string) => (
+    <button
+      className="icon-btn small"
+      aria-label={label}
+      disabled={!TIMELINE[index + step]}
+      onClick={() => setState({ moment: TIMELINE[index + step] })}
+    >
+      <Icon name={icon} size={18} />
+    </button>
+  );
+
   return (
     <div className="years">
-      <div className="views" role="tablist" aria-label="Any del plànol">
-        {OLD_MAPS.map((m) => (
-          <button
-            key={m.year}
-            role="tab"
-            aria-selected={m === oldMap}
-            className={m === oldMap ? "on" : ""}
-            onClick={() => setState({ oldMap: m })}
-          >
-            {m.year}
-          </button>
-        ))}
+      <div className="timeline">
+        {arrow(-1, "chevronLeft", "Any anterior")}
+        <div className="strip" ref={strip} role="tablist" aria-label="Any">
+          {TIMELINE.map((m) => (
+            <button
+              key={m.year}
+              role="tab"
+              aria-selected={m === moment}
+              className={m === moment ? "on" : ""}
+              onClick={() => setState({ moment: m })}
+            >
+              {m.year}
+            </button>
+          ))}
+        </div>
+        {arrow(1, "chevronRight", "Any següent")}
       </div>
-      <p>{oldMap.title}</p>
+      <p>
+        {isRecreation(moment) && <b>Recreació. </b>}
+        {moment.title}
+      </p>
     </div>
   );
 }

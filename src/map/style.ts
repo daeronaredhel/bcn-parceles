@@ -11,6 +11,7 @@ import { layers as protomapsLayers, namedFlavor } from "@protomaps/basemaps";
 import { HIST_YEAR, ICGC_HIST_TILES, ICGC_ORTO_TILES, PARCEL_MIN_ZOOM, assetUrl } from "../config";
 import type { ViewMode } from "../lib/store";
 import { OLD_MAPS, type OldMap } from "./oldMaps";
+import { RECREATION_LABELS, RECREATION_LAYERS, RECREATION_SOURCE, recreationSource } from "./recreations";
 
 export interface StyleSources {
   basemapUrl: string | null;
@@ -45,6 +46,23 @@ export const BUILDING_COLOR: ExpressionSpecification = ["case", ["has", "sa"], "
 const TRANSPARENT = "rgba(0,0,0,0)";
 const SELECTED = "#facc15";
 
+const LINE_OPACITY: ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], 14, 0.35, 16, 0.85];
+const ILLES_OPACITY: ExpressionSpecification = ["interpolate", ["linear"], ["zoom"], 12, 0.35, 14, 0.7, 15.5, 0.2];
+
+/** Línies de les parcel·les i de les illes d'avui, segons què tenen a sota. */
+export const PARCEL_LINES = {
+  mapa: { line: "#8b929c", illes: "#7c8591", lineOpacity: LINE_OPACITY, illesOpacity: ILLES_OPACITY },
+  ortofoto: { line: "#ffffff", illes: "#ffffff", lineOpacity: LINE_OPACITY, illesOpacity: ILLES_OPACITY },
+  planol: { line: "#c1121f", illes: "#c1121f", lineOpacity: LINE_OPACITY, illesOpacity: ILLES_OPACITY },
+  // Blaves, perquè les recreacions ja són vermelles. De lluny, més fluixes: si no, tapen els camins i les cases.
+  recreacio: {
+    line: "#1d4ed8",
+    illes: "#1d4ed8",
+    lineOpacity: ["interpolate", ["linear"], ["zoom"], 14, 0.1, 16, 0.4, 17.5, 0.8] as ExpressionSpecification,
+    illesOpacity: ["interpolate", ["linear"], ["zoom"], 12, 0.15, 14, 0.3, 15.5, 0.1] as ExpressionSpecification,
+  },
+};
+
 export function buildStyle(src: StyleSources): StyleSpecification {
   const sources: StyleSpecification["sources"] = {
     parceles: {
@@ -68,6 +86,7 @@ export function buildStyle(src: StyleSources): StyleSpecification {
       maxzoom: 18,
       attribution: `Ortofoto ${HIST_YEAR} (vol americà) © ICGC (CC BY 4.0)`,
     },
+    [RECREATION_SOURCE]: recreationSource,
     [NOTES_SOURCE]: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
   };
 
@@ -102,6 +121,7 @@ export function buildStyle(src: StyleSources): StyleSpecification {
       layout: { visibility: "none" },
       paint: { "raster-contrast": 0.1 },
     },
+    ...RECREATION_LAYERS,
     {
       id: LAYER.illes,
       type: "line",
@@ -110,8 +130,8 @@ export function buildStyle(src: StyleSources): StyleSpecification {
       minzoom: 12,
       maxzoom: 15.5,
       paint: {
-        "line-color": "#7c8591",
-        "line-opacity": ["interpolate", ["linear"], ["zoom"], 12, 0.35, 14, 0.7, 15.5, 0.2],
+        "line-color": PARCEL_LINES.mapa.illes,
+        "line-opacity": ILLES_OPACITY,
         "line-width": ["interpolate", ["linear"], ["zoom"], 12, 0.4, 15, 1],
       },
     },
@@ -130,8 +150,8 @@ export function buildStyle(src: StyleSources): StyleSpecification {
       "source-layer": "parceles",
       minzoom: PARCEL_MIN_ZOOM,
       paint: {
-        "line-color": "#8b929c",
-        "line-opacity": ["interpolate", ["linear"], ["zoom"], 14, 0.35, 16, 0.85],
+        "line-color": PARCEL_LINES.mapa.line,
+        "line-opacity": LINE_OPACITY,
         "line-width": ["interpolate", ["linear"], ["zoom"], 14, 0.3, 17, 0.8, 20, 1.5],
       },
     },
@@ -191,6 +211,7 @@ export function buildStyle(src: StyleSources): StyleSpecification {
       paint: { "line-color": "#111827", "line-width": 2.5 },
     },
     ...labelLayers,
+    RECREATION_LABELS,
     {
       id: LAYER.points,
       type: "circle",
@@ -279,7 +300,7 @@ export { SELECTED as SELECTED_COLOR, TRANSPARENT };
 export function viewVisibility(view: ViewMode) {
   return {
     base: view === "mapa" || view === "3d",
-    // Els plànols antics ja porten els noms dels carrers.
+    // Els noms d'avui no tenen sentit sobre la ciutat antiga, i molts plànols ja porten els seus.
     labels: view !== "antics",
     orto: view === "orto",
     ortoHist: view === "historica",

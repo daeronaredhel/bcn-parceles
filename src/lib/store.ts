@@ -2,7 +2,7 @@
 import { useSyncExternalStore } from "react";
 import type { BBox, ParcelNote } from "./db";
 import type { OfflineStatus, Progress } from "./offline";
-import { DEFAULT_OLD_MAP, type OldMap } from "../map/oldMaps";
+import { DEFAULT_MOMENT, type Moment } from "../map/timeline";
 
 export type ViewMode = "mapa" | "orto" | "historica" | "antics" | "3d";
 export type Panel = null | "filtre" | "menu";
@@ -26,8 +26,8 @@ export interface AppState {
   selectedRef: string | null;
   selectedInfo: SelectedInfo | null;
   view: ViewMode;
-  /** Plànol triat a la vista «Antics». */
-  oldMap: OldMap;
+  /** Plànol o recreació que s'ha triat a la vista «Antics». */
+  moment: Moment;
   filter: FilterState;
   panel: Panel;
   /** Petició perquè el mapa s'hi apropi (el número canvia a cada petició). */
@@ -51,7 +51,7 @@ let state: AppState = {
   selectedRef: null,
   selectedInfo: null,
   view: "mapa",
-  oldMap: DEFAULT_OLD_MAP,
+  moment: DEFAULT_MOMENT,
   filter: { tags: [], mode: "any", hide: true },
   panel: null,
   flyTo: null,

@@ -186,6 +186,3 @@ export const OLD_MAPS: OldMap[] = [
     plans: [martorell],
   },
 ];
-
-/** El que surt el primer cop que s'obre la vista: els Quarterons. */
-export const DEFAULT_OLD_MAP = OLD_MAPS.find((m) => m.year === "1859") ?? OLD_MAPS[0];
