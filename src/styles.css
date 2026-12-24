@@ -403,6 +403,21 @@ button {
   padding-inline: 10px;
 }
 
+/* Les ortofotos històriques: pocs anys, sense lliscar i sempre al mateix lloc. */
+.years.few {
+  width: auto;
+}
+
+.years.few .strip {
+  gap: 4px;
+  padding: 3px;
+  mask-image: none;
+}
+
+.years.few .strip button {
+  padding-inline: 14px;
+}
+
 .years p {
   margin: 0;
   padding: 1px 14px 9px;

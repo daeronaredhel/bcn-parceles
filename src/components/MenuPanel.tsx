@@ -1,6 +1,6 @@
 // Menú: mapes sense connexió, còpia de seguretat, instal·lació i crèdits.
 import { useEffect, useRef, useState } from "react";
-import { APP_NAME, CREDITS, HIST_YEAR } from "../config";
+import { APP_NAME, CREDITS } from "../config";
 import { createBackup, readBackup, restoreBackup, saveBackup, type BackupContents } from "../lib/backup";
 import { getAllPhotos, getMeta } from "../lib/db";
 import { formatBytes } from "../lib/offline";
@@ -81,7 +81,7 @@ function OfflineSection() {
       )}
       {error && <p className="error">{error}</p>}
       <p className="muted small">
-        Les vistes d'ortofoto, {HIST_YEAR}, Antics i 3D necessiten connexió: no es descarreguen per estalviar espai.
+        Les ortofotos (l'actual i les antigues), Antics i 3D necessiten connexió: no es descarreguen per estalviar espai.
       </p>
       {offline.complete &&
         !download &&

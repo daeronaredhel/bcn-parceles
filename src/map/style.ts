@@ -8,7 +8,7 @@ import type {
   StyleSpecification,
 } from "maplibre-gl";
 import { layers as protomapsLayers, namedFlavor } from "@protomaps/basemaps";
-import { HIST_YEAR, ICGC_HIST_TILES, ICGC_ORTO_TILES, PARCEL_MIN_ZOOM, assetUrl } from "../config";
+import { HIST_ORTHOS, ICGC_ORTO_TILES, PARCEL_MIN_ZOOM, assetUrl, histTiles, type HistOrtho } from "../config";
 import type { ViewMode } from "../lib/store";
 import { OLD_MAPS, type OldMap } from "./oldMaps";
 import { RECREATION_LABELS, RECREATION_LAYERS, RECREATION_SOURCE, recreationSource } from "./recreations";
@@ -26,7 +26,6 @@ export const LABEL_LAYER_IDS: string[] = [];
 
 export const LAYER = {
   orto: "orto",
-  ortoHist: "orto-hist",
   illes: "illes-line",
   fill: "parceles-fill",
   line: "parceles-line",
@@ -39,6 +38,8 @@ export const LAYER = {
 } as const;
 
 export const NOTES_SOURCE = "anotacions";
+/** Font i capa de cada ortofoto històrica. */
+export const histOrthoId = (o: HistOrtho) => `orto-${o.year}`;
 /** Font i capa buides de cada plànol antic: només serveixen perquè el mapa en mostri el crèdit. */
 export const oldMapCreditId = (m: OldMap) => `antic-${m.year}`;
 /** Color dels edificis sense fitxa. */
@@ -78,17 +79,19 @@ export function buildStyle(src: StyleSources): StyleSpecification {
       maxzoom: 20,
       attribution: "Ortofoto © ICGC (CC BY 4.0)",
     },
-    "orto-hist": {
-      type: "raster",
-      tiles: [ICGC_HIST_TILES],
-      tileSize: 256,
-      minzoom: 10,
-      maxzoom: 18,
-      attribution: `Ortofoto ${HIST_YEAR} (vol americà) © ICGC (CC BY 4.0)`,
-    },
     [RECREATION_SOURCE]: recreationSource,
     [NOTES_SOURCE]: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
   };
+  for (const o of HIST_ORTHOS) {
+    sources[histOrthoId(o)] = {
+      type: "raster",
+      tiles: [histTiles(o)],
+      tileSize: 256,
+      minzoom: 10,
+      maxzoom: o.maxzoom,
+      attribution: `Ortofoto ${o.year} © ICGC (CC BY 4.0)`,
+    };
+  }
 
   let baseLayers: LayerSpecification[];
   let labelLayers: LayerSpecification[] = [];
@@ -114,13 +117,16 @@ export function buildStyle(src: StyleSources): StyleSpecification {
   const layers: LayerSpecification[] = [
     ...baseLayers,
     { id: LAYER.orto, type: "raster", source: "orto", layout: { visibility: "none" } },
-    {
-      id: LAYER.ortoHist,
-      type: "raster",
-      source: "orto-hist",
-      layout: { visibility: "none" },
-      paint: { "raster-contrast": 0.1 },
-    },
+    ...HIST_ORTHOS.map(
+      (o): LayerSpecification => ({
+        id: histOrthoId(o),
+        type: "raster",
+        source: histOrthoId(o),
+        layout: { visibility: "none" },
+        // La de 1946 és grisosa; les altres ja tenen prou contrast.
+        paint: { "raster-contrast": o.year === "1946" ? 0.1 : 0 },
+      }),
+    ),
     ...RECREATION_LAYERS,
     {
       id: LAYER.illes,

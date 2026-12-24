@@ -2,6 +2,7 @@
 import { useSyncExternalStore } from "react";
 import type { BBox, ParcelNote } from "./db";
 import type { OfflineStatus, Progress } from "./offline";
+import { DEFAULT_HIST_ORTHO, type HistOrtho } from "../config";
 import { DEFAULT_MOMENT, type Moment } from "../map/timeline";
 
 export type ViewMode = "mapa" | "orto" | "historica" | "antics" | "3d";
@@ -28,6 +29,8 @@ export interface AppState {
   view: ViewMode;
   /** Plànol o recreació que s'ha triat a la vista «Antics». */
   moment: Moment;
+  /** Ortofoto que s'ha triat a la vista històrica. */
+  histOrtho: HistOrtho;
   filter: FilterState;
   panel: Panel;
   /** Petició perquè el mapa s'hi apropi (el número canvia a cada petició). */
@@ -52,6 +55,7 @@ let state: AppState = {
   selectedInfo: null,
   view: "mapa",
   moment: DEFAULT_MOMENT,
+  histOrtho: DEFAULT_HIST_ORTHO,
   filter: { tags: [], mode: "any", hide: true },
   panel: null,
   flyTo: null,

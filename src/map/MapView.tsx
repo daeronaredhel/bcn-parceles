@@ -11,7 +11,7 @@ import {
   type VectorTileSource,
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { BCN_CENTER, BCN_MAX_BOUNDS, DEFAULT_NOTE_COLOR, PARCEL_MIN_ZOOM } from "../config";
+import { BCN_CENTER, BCN_MAX_BOUNDS, DEFAULT_NOTE_COLOR, HIST_ORTHOS, PARCEL_MIN_ZOOM } from "../config";
 import type { ParcelNote } from "../lib/db";
 import { bboxCenter } from "../lib/parcelIndex";
 import {
@@ -40,6 +40,7 @@ import {
   TRANSPARENT,
   buildStyle,
   colorExpression,
+  histOrthoId,
   oldMapCreditId,
   refsFilter,
   selectedFilter,
@@ -162,6 +163,7 @@ export function MapView({
   const selectedRef = useAppState((s) => s.selectedRef);
   const view = useAppState((s) => s.view);
   const moment = useAppState((s) => s.moment);
+  const histOrtho = useAppState((s) => s.histOrtho);
   const flyTo = useAppState((s) => s.flyTo);
   // Què hi ha sota les parcel·les a la vista «Antics»: un plànol o una recreació.
   const plan = view === "antics" && !isRecreation(moment) ? moment : null;
@@ -387,7 +389,7 @@ export function MapView({
       hasBuildings = !!map.getLayer(LAYER.buildings);
       for (const id of BASE_LAYER_IDS) vis(id, v.base && !(id === "buildings" && v.buildings && hasBuildings));
       vis(LAYER.orto, v.orto);
-      vis(LAYER.ortoHist, v.ortoHist);
+      for (const o of HIST_ORTHOS) vis(histOrthoId(o), v.ortoHist && o === histOrtho);
       vis(LAYER.buildings, v.buildings);
       for (const id of LABEL_LAYER_IDS) vis(id, v.labels);
       // Les icones de botigues i serveis només a la vista de mapa.
@@ -437,7 +439,7 @@ export function MapView({
     return () => {
       map.off("idle", flatten);
     };
-  }, [map, view, parcelLines, styleRev, recoverSource]);
+  }, [map, view, histOrtho, parcelLines, styleRev, recoverSource]);
 
   // Plànol antic que es veu sota les parcel·les.
   useEffect(() => {
