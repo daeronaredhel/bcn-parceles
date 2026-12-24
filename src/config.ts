@@ -106,8 +106,8 @@ export const HIST_ORTHOS: HistOrtho[] = [
   { year: "1975", layer: "ortofoto_15cm_blanc_i_negre_1975", maxzoom: 19, title: "La més nítida: teulades, patis i arbres (15 cm)." },
 ];
 
-/** La que surt el primer cop que s'obre la vista. */
-export const DEFAULT_HIST_ORTHO = HIST_ORTHOS[HIST_ORTHOS.length - 1];
+/** La que surt el primer cop que s'obre la vista: la de 1957. */
+export const DEFAULT_HIST_ORTHO = HIST_ORTHOS.find((o) => o.year === "1957") ?? HIST_ORTHOS[0];
 
 /** Imatges de 512 píxels per a tessel·les de 256: a la pantalla del mòbil es veuen el doble de nítides. */
 export const histTiles = (o: HistOrtho) =>
