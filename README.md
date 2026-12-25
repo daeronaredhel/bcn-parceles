@@ -10,9 +10,8 @@ Funciona sense connexió (mapa base i parcel·les). Les fitxes es guarden només
 | Vista | Font | Sense connexió |
 |---|---|---|
 | Mapa | Protomaps / OpenStreetMap (extracte de Barcelona, `public/data/mapa-base-*.pmtiles`) | Sí (cal descarregar-lo des de l'app) |
-| Ortofoto | ICGC, teselles WMTS `mapa-base/wmts/orto` | No |
-| Ortofotos històriques (1946, 1957 i 1975) | ICGC, WMS `orto-territorial`: vol americà (1 m; a Barcelona, fotos de 1946), vol de 1957 (50 cm) i vol de l'àrea metropolitana de 1975 (15 cm). `HIST_ORTHOS` a `src/config.ts` | No |
-| Antics | Vuit recreacions, de l'any 260 al 1750 (MUHBA, `public/data/recreacions/`). Plànols de 1492 i 1715 (escanejos de l'Arxiu Històric de la Ciutat) i de 1806 i 1877 (escanejos de l'ICGC), a `public/data/planols/`; 1823-1827 (ICGC), 1859 (Quarterons de Garriga i Roca, de l'Ajuntament, sobre el plànol de Cerdà, del MUHBA), 1903 (MUHBA) i 1927-1935 (Martorell, de l'Ajuntament) | No |
+| Ortofotos (1946, 1957, 1975 i l'actual, que és la que surt primer) | ICGC. L'actual, teselles WMTS `mapa-base/wmts/orto`; les històriques, WMS `orto-territorial`: vol americà (1 m; a Barcelona, fotos de 1946), vol de 1957 (50 cm) i vol de l'àrea metropolitana de 1975 (15 cm). `ORTHOS` a `src/config.ts` | No |
+| Plànols | Vuit recreacions, de l'any 260 al 1750 (MUHBA, `public/data/recreacions/`). Plànols de 1492 i 1715 (escanejos de l'Arxiu Històric de la Ciutat) i de 1806 i 1877 (escanejos de l'ICGC), a `public/data/planols/`; 1823-1827 (ICGC), 1859 (Quarterons de Garriga i Roca, de l'Ajuntament, sobre el plànol de Cerdà, del MUHBA), 1903 (MUHBA) i 1927-1935 (Martorell, de l'Ajuntament) | No |
 | 3D | Cadastre (parts d'edifici amb nombre de plantes); per als edificis singulars i les parcel·les que el Cadastre encara deixa buides, Overture Maps (OpenStreetMap, Microsoft, IGN) (`public/data/edificis-*.pmtiles`) | No |
 
 Les parcel·les (`public/data/parceles-*.pmtiles`) i l'índex de referències
@@ -20,7 +19,7 @@ Les parcel·les (`public/data/parceles-*.pmtiles`) i l'índex de referències
 Totes les vistes fan servir la referència cadastral (14 caràcters) com a clau, de manera que el color,
 les etiquetes i la selecció es veuen igual a totes.
 
-A la vista «Antics» hi ha dues menes de mapes, que `src/map/timeline.ts` ajunta per ordre d'anys:
+A la vista «Plànols» hi ha dues menes de mapes, que `src/map/timeline.ts` ajunta per ordre d'anys:
 
 - **Plànols** (`src/map/oldMaps.ts`), en imatges. No els dibuixa MapLibre: els servidors dels Quarterons i del MUHBA
   no envien CORS i WebGL no en pot llegir les imatges. `src/map/oldMapLayer.ts` les posa com a `<img>` sota el llenç

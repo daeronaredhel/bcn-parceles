@@ -1,23 +1,19 @@
-// Selector de vista (mapa, ortofoto actual, ortofotos històriques, plànols antics, 3D), anys de les ortofotos i
-// dels plànols antics, i resum del filtre actiu.
+// Selector de vista (mapa, ortofotos, plànols, 3D), anys de les ortofotos i dels plànols, i resum del filtre actiu.
 import { useLayoutEffect, useRef } from "react";
-import { HIST_ORTHOS } from "../config";
+import { ORTHOS } from "../config";
 import { filteredNotes, isFilterActive, setState, showToast, useAppState, type ViewMode } from "../lib/store";
 import { TIMELINE, isRecreation } from "../map/timeline";
 import { Icon } from "./Icon";
 
-/** La pestanya de l'ortofoto històrica porta l'any que s'ha triat. */
-const VIEWS: { id: ViewMode; label: string | null; online: boolean }[] = [
+const VIEWS: { id: ViewMode; label: string; online: boolean }[] = [
   { id: "mapa", label: "Mapa", online: false },
-  { id: "orto", label: "Ortofoto", online: true },
-  { id: "historica", label: null, online: true },
-  { id: "antics", label: "Antics", online: true },
+  { id: "orto", label: "Ortofotos", online: true },
+  { id: "planols", label: "Plànols", online: true },
   { id: "3d", label: "3D", online: true },
 ];
 
 export function ViewSwitcher() {
   const view = useAppState((s) => s.view);
-  const histOrtho = useAppState((s) => s.histOrtho);
   const online = useAppState((s) => s.online);
   return (
     <div className="views" role="tablist" aria-label="Vista del mapa">
@@ -36,7 +32,7 @@ export function ViewSwitcher() {
           }}
           title={v.online ? "Necessita connexió" : "Funciona sense connexió"}
         >
-          {v.label ?? histOrtho.year}
+          {v.label}
           {v.online && !online && <span className="off-dot" aria-label="sense connexió" />}
         </button>
       ))}
@@ -44,32 +40,32 @@ export function ViewSwitcher() {
   );
 }
 
-/** Anys de la vista oberta: els de les ortofotos històriques o els dels plànols i les recreacions. */
+/** Anys de la vista oberta: els de les ortofotos o els dels plànols i les recreacions. */
 export function YearSwitcher() {
   const view = useAppState((s) => s.view);
-  if (view === "historica") return <HistYears />;
-  return view === "antics" ? <Timeline /> : null;
+  if (view === "orto") return <OrthoYears />;
+  return view === "planols" ? <Timeline /> : null;
 }
 
-/** Els anys de les ortofotos històriques: són pocs i hi caben tots. */
-function HistYears() {
-  const histOrtho = useAppState((s) => s.histOrtho);
+/** Les ortofotos: són poques i hi caben totes. */
+function OrthoYears() {
+  const ortho = useAppState((s) => s.ortho);
   return (
     <div className="years few">
       <div className="strip" role="tablist" aria-label="Any de l'ortofoto">
-        {HIST_ORTHOS.map((o) => (
+        {ORTHOS.map((o) => (
           <button
-            key={o.year}
+            key={o.id}
             role="tab"
-            aria-selected={o === histOrtho}
-            className={o === histOrtho ? "on" : ""}
-            onClick={() => setState({ histOrtho: o })}
+            aria-selected={o === ortho}
+            className={o === ortho ? "on" : ""}
+            onClick={() => setState({ ortho: o })}
           >
-            {o.year}
+            {o.label}
           </button>
         ))}
       </div>
-      <p>{histOrtho.title}</p>
+      <p>{ortho.title}</p>
     </div>
   );
 }

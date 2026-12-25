@@ -8,7 +8,7 @@ import type {
   StyleSpecification,
 } from "maplibre-gl";
 import { layers as protomapsLayers, namedFlavor } from "@protomaps/basemaps";
-import { HIST_ORTHOS, ICGC_ORTO_TILES, PARCEL_MIN_ZOOM, assetUrl, histTiles, type HistOrtho } from "../config";
+import { ORTHOS, PARCEL_MIN_ZOOM, assetUrl } from "../config";
 import type { ViewMode } from "../lib/store";
 import { OLD_MAPS, type OldMap } from "./oldMaps";
 import { RECREATION_LABELS, RECREATION_LAYERS, RECREATION_SOURCE, recreationSource } from "./recreations";
@@ -25,7 +25,6 @@ export const BASE_LAYER_IDS: string[] = [];
 export const LABEL_LAYER_IDS: string[] = [];
 
 export const LAYER = {
-  orto: "orto",
   illes: "illes-line",
   fill: "parceles-fill",
   line: "parceles-line",
@@ -38,8 +37,6 @@ export const LAYER = {
 } as const;
 
 export const NOTES_SOURCE = "anotacions";
-/** Font i capa de cada ortofoto històrica. */
-export const histOrthoId = (o: HistOrtho) => `orto-${o.year}`;
 /** Font i capa buides de cada plànol antic: només serveixen perquè el mapa en mostri el crèdit. */
 export const oldMapCreditId = (m: OldMap) => `antic-${m.year}`;
 /** Color dels edificis sense fitxa. */
@@ -71,25 +68,17 @@ export function buildStyle(src: StyleSources): StyleSpecification {
       url: `pmtiles://${src.parcelsUrl}`,
       attribution: "Parcel·lari © Ajuntament de Barcelona (CC BY 4.0)",
     },
-    orto: {
-      type: "raster",
-      tiles: [ICGC_ORTO_TILES],
-      tileSize: 256,
-      minzoom: 7,
-      maxzoom: 20,
-      attribution: "Ortofoto © ICGC (CC BY 4.0)",
-    },
     [RECREATION_SOURCE]: recreationSource,
     [NOTES_SOURCE]: { type: "geojson", data: { type: "FeatureCollection", features: [] } },
   };
-  for (const o of HIST_ORTHOS) {
-    sources[histOrthoId(o)] = {
+  for (const o of ORTHOS) {
+    sources[o.id] = {
       type: "raster",
-      tiles: [histTiles(o)],
+      tiles: [o.tiles],
       tileSize: 256,
       minzoom: 10,
       maxzoom: o.maxzoom,
-      attribution: `Ortofoto ${o.year} © ICGC (CC BY 4.0)`,
+      attribution: o.attribution,
     };
   }
 
@@ -116,15 +105,14 @@ export function buildStyle(src: StyleSources): StyleSpecification {
 
   const layers: LayerSpecification[] = [
     ...baseLayers,
-    { id: LAYER.orto, type: "raster", source: "orto", layout: { visibility: "none" } },
-    ...HIST_ORTHOS.map(
+    ...ORTHOS.map(
       (o): LayerSpecification => ({
-        id: histOrthoId(o),
+        id: o.id,
         type: "raster",
-        source: histOrthoId(o),
+        source: o.id,
         layout: { visibility: "none" },
         // La de 1946 és grisosa; les altres ja tenen prou contrast.
-        paint: { "raster-contrast": o.year === "1946" ? 0.1 : 0 },
+        paint: { "raster-contrast": o.label === "1946" ? 0.1 : 0 },
       }),
     ),
     ...RECREATION_LAYERS,
@@ -307,10 +295,9 @@ export function viewVisibility(view: ViewMode) {
   return {
     base: view === "mapa" || view === "3d",
     // Els noms d'avui no tenen sentit sobre la ciutat antiga, i molts plànols ja porten els seus.
-    labels: view !== "antics",
+    labels: view !== "planols",
     orto: view === "orto",
-    ortoHist: view === "historica",
     buildings: view === "3d",
-    imagery: view === "orto" || view === "historica" || view === "antics",
+    imagery: view === "orto" || view === "planols",
   };
 }

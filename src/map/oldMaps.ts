@@ -1,4 +1,4 @@
-// Plànols antics de la vista «Antics»: d'on surten, quina zona cobreixen i com se citen.
+// Plànols antics de la vista «Plànols»: d'on surten, quina zona cobreixen i com se citen.
 import { dataUrl } from "../config";
 
 type LngLat = [number, number];

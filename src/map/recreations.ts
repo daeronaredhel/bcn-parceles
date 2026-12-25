@@ -1,4 +1,4 @@
-// Recreacions de la ciutat d'abans dels plànols, a la vista «Antics».
+// Recreacions de la ciutat d'abans dels plànols, a la vista «Plànols».
 //
 // Són dades obertes de la Carta Històrica de Barcelona, del Museu d'Història (MUHBA), que scripts/recreacions.py
 // converteix a GeoJSON (public/data/recreacions/). No són imatges, com els plànols: les dibuixa MapLibre, sota les

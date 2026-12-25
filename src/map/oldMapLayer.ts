@@ -2,7 +2,7 @@
 //
 // MapLibre no pot llegir els Quarterons ni els plànols del MUHBA: els seus servidors no envien el permís
 // (CORS) que cal per passar una imatge a WebGL, però el navegador sí que les pot mostrar. A la vista
-// «Antics» les capes de fons de MapLibre estan amagades, de manera que el llenç és transparent i els
+// «Plànols» les capes de fons de MapLibre estan amagades, de manera que el llenç és transparent i els
 // plànols es veuen sota les parcel·les.
 //
 // Només serveix amb el mapa pla: mentre està girat o inclinat (en sortir del 3D), la capa s'amaga.

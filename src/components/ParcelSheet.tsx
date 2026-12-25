@@ -1,11 +1,11 @@
 // Fitxa de la parcel·la seleccionada: títol, color, etiquetes, notes i fotos.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { PALETTE } from "../config";
 import { getPhoto, type ParcelNote } from "../lib/db";
 import { addPhoto, emptyNote, noteIsEmpty, removeNote, removePhoto, updateNote } from "../lib/notes";
 import { bboxOf } from "../lib/parcelIndex";
 import { compressImage } from "../lib/photos";
 import { getState, norm, requestFlyTo, setState, showToast, tagCounts, useAppState } from "../lib/store";
+import { ColorField } from "./ColorField";
 import { Icon } from "./Icon";
 
 export const DISTRICTES: Record<string, string> = {
@@ -144,36 +144,17 @@ function Sheet({ parcelRef: ref }: { parcelRef: string }) {
           </button>
         </p>
 
-        <div className="field">
-          <span className="label">Color</span>
-          <div className="swatches">
-            <button
-              className={`swatch none ${color === null ? "on" : ""}`}
-              aria-label="Sense color"
-              onClick={() => void updateNote(ref, { color: null })}
-            />
-            {PALETTE.map((c) => (
-              <button
-                key={c}
-                className={`swatch ${color === c ? "on" : ""}`}
-                style={{ background: c }}
-                aria-label={`Color ${c}`}
-                onClick={() => void updateNote(ref, { color: c })}
-              />
-            ))}
-            <label
-              className={`swatch custom ${color && !PALETTE.includes(color) ? "on" : ""}`}
-              style={color && !PALETTE.includes(color) ? { background: color } : undefined}
-              aria-label="Un altre color"
-            >
-              <input
-                type="color"
-                value={color ?? "#64748b"}
-                onChange={(e) => save({ color: e.target.value }, 250)}
-              />
-            </label>
-          </div>
-        </div>
+        <ColorField
+          parcelRef={ref}
+          color={color}
+          onPick={(c) => {
+            // Si encara quedava per desar un color del selector, ja no val.
+            delete pending.current.color;
+            void updateNote(ref, { color: c });
+          }}
+          onDrag={(c) => save({ color: c }, 150)}
+          onDragEnd={flush}
+        />
 
         <TagEditor
           tags={tags}

@@ -81,7 +81,7 @@ function OfflineSection() {
       )}
       {error && <p className="error">{error}</p>}
       <p className="muted small">
-        Les ortofotos (l'actual i les antigues), Antics i 3D necessiten connexió: no es descarreguen per estalviar espai.
+        Les ortofotos, els plànols i el 3D necessiten connexió: no es descarreguen per estalviar espai.
       </p>
       {offline.complete &&
         !download &&

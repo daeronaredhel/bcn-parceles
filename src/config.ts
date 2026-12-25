@@ -79,39 +79,60 @@ export const PALETTE = [
   "#db2777", // rosa
 ];
 
-/**
- * Capes en línia de l'ICGC (CC BY 4.0).
- * - Ortofoto actual: teselles en memòria cau de l'ICGC (ràpides), fins a zoom 20.
- */
-export const ICGC_ORTO_TILES =
-  "https://geoserveis.icgc.cat/servei/catalunya/mapa-base/wmts/orto/MON3857NW/{z}/{x}/{y}.png";
-
-export interface HistOrtho {
-  year: string;
-  /** Capa del WMS `orto-territorial` de l'ICGC. */
-  layer: string;
+/** Una ortofoto de l'ICGC (CC BY 4.0). Totes necessiten connexió. */
+export interface Ortho {
+  /** Font i capa del mapa. */
+  id: string;
+  /** El que diu el botó. */
+  label: string;
+  /** Una línia sobre la foto, a sota dels botons. */
+  title: string;
+  tiles: string;
   /** Zoom de tessel·la a partir del qual la foto ja no té més detall. */
   maxzoom: number;
-  /** Una línia sobre la foto, a sota dels anys. */
-  title: string;
+  attribution: string;
 }
 
 /**
- * Ortofotos històriques. Són les úniques capes de l'ICGC d'abans de 1980 que cobreixen tot el municipi (comprovat
- * al WMS el 24/12/2026), a part de la de 1977, que té menys detall que la de 1975.
+ * Una capa del WMS `orto-territorial`. Imatges de 512 píxels per a tessel·les de 256: a la pantalla del mòbil es
+ * veuen el doble de nítides.
  */
-export const HIST_ORTHOS: HistOrtho[] = [
-  { year: "1946", layer: "ortofoto_blanc_i_negre_1945-1946", maxzoom: 17, title: "La més antiga, amb poc detall (1 m)." },
-  { year: "1957", layer: "ortofoto_50cm_blanc_i_negre_1957", maxzoom: 18, title: "El doble de detall que la de 1946 (50 cm)." },
-  { year: "1975", layer: "ortofoto_15cm_blanc_i_negre_1975", maxzoom: 19, title: "La més nítida: teulades, patis i arbres (15 cm)." },
+const wmsTiles = (layer: string) =>
+  `https://geoserveis.icgc.cat/servei/catalunya/orto-territorial/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=${layer}&STYLES=&CRS=EPSG:3857&BBOX={bbox-epsg-3857}&WIDTH=512&HEIGHT=512&FORMAT=image/jpeg`;
+
+const historic = (year: string, layer: string, maxzoom: number, title: string): Ortho => ({
+  id: `orto-${year}`,
+  label: year,
+  title,
+  tiles: wmsTiles(layer),
+  maxzoom,
+  attribution: `Ortofoto ${year} © ICGC (CC BY 4.0)`,
+});
+
+/** L'ortofoto actual: teselles que l'ICGC ja té fetes (ràpides), fins a zoom 20. */
+const CURRENT_ORTHO: Ortho = {
+  id: "orto-actual",
+  label: "Actual",
+  title: "La més recent, en color.",
+  tiles: "https://geoserveis.icgc.cat/servei/catalunya/mapa-base/wmts/orto/MON3857NW/{z}/{x}/{y}.png",
+  maxzoom: 20,
+  attribution: "Ortofoto © ICGC (CC BY 4.0)",
+};
+
+/**
+ * Les ortofotos que es poden triar, de la més antiga a l'actual. Les històriques són les úniques capes de l'ICGC
+ * d'abans de 1980 que cobreixen tot el municipi (comprovat al WMS el 24/12/2026), a part de la de 1977, que té menys
+ * detall que la de 1975.
+ */
+export const ORTHOS: Ortho[] = [
+  historic("1946", "ortofoto_blanc_i_negre_1945-1946", 17, "La més antiga, amb poc detall (1 m)."),
+  historic("1957", "ortofoto_50cm_blanc_i_negre_1957", 18, "El doble de detall que la de 1946 (50 cm)."),
+  historic("1975", "ortofoto_15cm_blanc_i_negre_1975", 19, "La més nítida de les antigues: teulades, patis i arbres (15 cm)."),
+  CURRENT_ORTHO,
 ];
 
-/** La que surt el primer cop que s'obre la vista: la de 1957. */
-export const DEFAULT_HIST_ORTHO = HIST_ORTHOS.find((o) => o.year === "1957") ?? HIST_ORTHOS[0];
-
-/** Imatges de 512 píxels per a tessel·les de 256: a la pantalla del mòbil es veuen el doble de nítides. */
-export const histTiles = (o: HistOrtho) =>
-  `https://geoserveis.icgc.cat/servei/catalunya/orto-territorial/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=${o.layer}&STYLES=&CRS=EPSG:3857&BBOX={bbox-epsg-3857}&WIDTH=512&HEIGHT=512&FORMAT=image/jpeg`;
+/** La que surt el primer cop que s'obre la vista: l'actual. */
+export const DEFAULT_ORTHO = CURRENT_ORTHO;
 
 export const CREDITS = [
   { what: "Parcel·lari i illes", who: "Ajuntament de Barcelona", license: "CC BY 4.0" },

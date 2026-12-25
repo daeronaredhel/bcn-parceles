@@ -1,4 +1,4 @@
-// La línia del temps de la vista «Antics»: els plànols i les recreacions, per ordre d'anys.
+// La línia del temps de la vista «Plànols»: els plànols i les recreacions, per ordre d'anys.
 import { OLD_MAPS, type OldMap } from "./oldMaps";
 import { RECREATIONS, type Recreation } from "./recreations";
 
